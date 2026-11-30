@@ -1,1 +1,154 @@
-
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEAD WAVE - 3D Zombie Survival</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#05070a;color:#eee;font:14px system-ui,sans-serif}
+canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}#hud div{position:fixed}
+#hp{left:16px;top:16px;width:220px;height:16px;background:#0008;border:1px solid #fff4}#hp i,#spin i{display:block;height:100%;background:#d33;width:100%}
+#wave{left:50%;top:14px;transform:translateX(-50%);font:700 20px system-ui;text-shadow:0 0 8px #000;text-align:center}
+#score{right:16px;top:16px;font:700 18px system-ui}
+#spin{left:50%;bottom:24px;transform:translateX(-50%);width:240px;height:18px;background:#0008;border:1px solid #fff4}#spin i{background:#4de}
+#spin b{position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;letter-spacing:.1em}
+#xh{left:50%;top:50%;width:6px;height:6px;margin:-3px;border:1px solid #fff;border-radius:50%;opacity:.8}
+#banner{left:50%;top:30%;transform:translateX(-50%);font:900 56px system-ui;opacity:0;text-shadow:0 0 20px #f00;white-space:nowrap}
+@keyframes bn{0%{opacity:0;transform:translateX(-50%) scale(1.4)}15%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+#vig{inset:0;box-shadow:inset 0 0 160px 40px #c00;opacity:0}
+#ov{position:fixed;inset:0;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;line-height:1.6}
+#ov h1{font:900 64px system-ui;margin:0;color:#c33;letter-spacing:.08em}#ov button{font:700 18px system-ui;padding:12px 36px;background:#c33;color:#fff;border:0;cursor:pointer}
+</style></head><body>
+<div id="hud"><div id="hp"><i id="hpi"></i></div><div id="wave"></div><div id="score"></div><div id="spin"><i id="spi"></i><b>SPIN MOVE [Q / RIGHT CLICK]</b></div><div id="xh"></div><div id="banner"></div><div id="vig"></div></div>
+<div id="ov"><h1>DEAD WAVE</h1><p id="msg">Survive endless waves. Zombies get faster, tougher and nastier every round.<br><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> aim &nbsp; <b>Left click</b> shoot<br><b>Q / Right click</b>: SPIN MOVE - dash and launch every zombie around you</p><button id="go">PLAY</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),R=Math.random,TAU=Math.PI*2,V=THREE.Vector3,G=26,ARENA=48,SPIN=.6;
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0d14);scene.fog=new THREE.FogExp2(0x0a0d14,.022);
+const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,200);
+scene.add(new THREE.HemisphereLight(0x6677aa,0x221a14,.75));
+const moon=new THREE.DirectionalLight(0xaabbff,.9);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);const sc=moon.shadow.camera;sc.left=sc.bottom=-35;sc.right=sc.top=35;sc.far=120;scene.add(moon,moon.target);
+const mf=new THREE.PointLight(0xffaa55,0,14);scene.add(mf);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+// world
+{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#1b2418';g.fillRect(0,0,256,256);
+for(let i=0;i<1800;i++){g.fillStyle=`rgba(${R()*60|0},${60+R()*50|0},${R()*40|0},.3)`;g.fillRect(R()*256,R()*256,2,2)}
+const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(30,30);
+const gr=new THREE.Mesh(new THREE.CircleGeometry(ARENA,48),new THREE.MeshLambertMaterial({map:t}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;scene.add(gr);
+const rg=new THREE.Mesh(new THREE.TorusGeometry(ARENA,.25,6,64),new THREE.MeshBasicMaterial({color:0x662222}));rg.rotation.x=Math.PI/2;scene.add(rg);
+const a=[];for(let i=0;i<400;i++){const u=R()*TAU,v=R()*1.2+.1;a.push(Math.cos(u)*Math.cos(v)*150,Math.sin(v)*150,Math.sin(u)*Math.cos(v)*150)}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(a,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({size:1.2,fog:false,sizeAttenuation:false})))}
+const obs=[];for(let i=0;i<16;i++){const a=R()*TAU,d=9+R()*30,x=Math.cos(a)*d,z=Math.sin(a)*d,c=R()<.5,h=c?3:1.3;
+const m=new THREE.Mesh(c?new THREE.CylinderGeometry(.9,.9,h,10):new THREE.BoxGeometry(2,h,2),new THREE.MeshLambertMaterial({color:c?0x555a60:0x6b4a2a}));
+m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;scene.add(m);obs.push({x,z,r:c?.9:1.15,h})}
+// models
+const gc={},mat=c=>new THREE.MeshLambertMaterial({color:c}),eyeM=new THREE.MeshBasicMaterial({color:0xff2200});
+const bx=(w,h,d,top)=>{const k=[w,h,d,top]+'';if(!gc[k]){const g=new THREE.BoxGeometry(w,h,d);top&&g.translate(0,-h/2,0);gc[k]=g}return gc[k]};
+const part=(w,h,d,m,x,y,z,top)=>{const p=new THREE.Mesh(bx(w,h,d,top),m);p.position.set(x,y,z);p.castShadow=true;return p};
+function humanoid(sk,sh,pa,eyes){const o={g:new THREE.Group()};o.g.rotation.order='YXZ';
+o.legL=part(.22,.8,.22,pa,.14,.8,0,1);o.legR=part(.22,.8,.22,pa,-.14,.8,0,1);o.torso=part(.56,.7,.3,sh,0,1.5,0,1);
+o.head=part(.32,.32,.32,sk,0,1.68,0);o.armL=part(.18,.65,.18,sk,.38,1.45,0,1);o.armR=part(.18,.65,.18,sk,-.38,1.45,0,1);
+if(eyes)for(const s of[-1,1]){const e=new THREE.Mesh(bx(.07,.05,.04),eyeM);e.position.set(s*.08,.03,.165);o.head.add(e)}
+o.g.add(o.legL,o.legR,o.torso,o.head,o.armL,o.armR);return o}
+const P={p:new V,v:new V,hp:100,inv:0,alive:true,ph:0,o:humanoid(mat(0xd9a77a),mat(0x2a5a8a),mat(0x333344))};
+P.o.armR.add(part(.09,.5,.12,mat(0x111111),0,-.72,0));scene.add(P.o.g);
+const ring=new THREE.Mesh(new THREE.RingGeometry(1.2,4.6,40),new THREE.MeshBasicMaterial({color:0x66ddff,transparent:true,opacity:.4,side:2}));ring.rotation.x=-Math.PI/2;
+const blade=new THREE.Mesh(new THREE.BoxGeometry(9.2,.06,.35),new THREE.MeshBasicMaterial({color:0xcff8ff}));ring.visible=blade.visible=false;scene.add(ring,blade);
+// audio
+let AC;const sfx=(f,d,ty='square',v=.05,f2)=>{if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2||f/2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start();o.stop(t+d)};
+// particles
+const BLOOD=new THREE.MeshBasicMaterial({color:0x8a0f0f}),DIRT=new THREE.MeshBasicMaterial({color:0x3a2a1a}),pg=new THREE.BoxGeometry(.1,.1,.1),parts=[],tracers=[],tg=new THREE.BoxGeometry(.03,.03,1),tm=new THREE.MeshBasicMaterial({color:0xffe9a0});
+function burst(p,n,dir,sp,m){for(let i=0;i<n&&parts.length<260;i++){const q=new THREE.Mesh(pg,m);q.position.copy(p);scene.add(q);parts.push({m:q,l:.8+R()*.8,v:new V((R()-.5)*sp+dir.x*sp*.6,R()*sp*.8+1,(R()-.5)*sp+dir.z*sp*.6)})}}
+// physics
+function move(e,dt,wx,wz,ctrl,r){const gr=e.p.y<=.001;
+if(ctrl){const a=Math.min(1,(gr?9:1.2)*dt);e.v.x+=(wx-e.v.x)*a;e.v.z+=(wz-e.v.z)*a}else if(gr){const k=Math.exp(-5*dt);e.v.x*=k;e.v.z*=k}
+e.v.y-=G*dt;e.p.addScaledVector(e.v,dt);if(e.p.y<0){e.p.y=0;e.v.y=0}
+for(const o of obs){const dx=e.p.x-o.x,dz=e.p.z-o.z,d=Math.hypot(dx,dz)||1,m=r+o.r;if(d<m&&e.p.y<o.h){const nx=dx/d,nz=dz/d;e.p.x=o.x+nx*m;e.p.z=o.z+nz*m;const vn=e.v.x*nx+e.v.z*nz;if(vn<0){e.v.x-=vn*nx;e.v.z-=vn*nz}}}
+const d=Math.hypot(e.p.x,e.p.z);if(d>ARENA-1){e.p.x*=(ARENA-1)/d;e.p.z*=(ARENA-1)/d}}
+// state
+const zs=[],keys={};let state='menu',yaw=0,pitch=.25,time=0,wave=0,toSpawn=0,spawnT=0,breakT=4,score=0,kills=0,shootT=0,spinT=0,spinCd=0,spinId=0,shake=0,vig=0,firing=false;
+function banner(t){const b=$('banner');b.textContent=t;b.style.animation='none';b.offsetWidth;b.style.animation='bn 2.2s forwards'}
+function nextWave(){wave++;toSpawn=4+wave*3;spawnT=1;breakT=4;P.hp=Math.min(100,P.hp+15);banner('WAVE '+wave)}
+function spawnZ(){const r=R(),t=wave>=5&&r<.14?2:wave>=3&&r<.4?1:0,s=[1,.92,1.5][t],a=R()*TAU,
+hue=[.24,.14,0][t],mats=[new THREE.MeshLambertMaterial({color:new THREE.Color().setHSL(hue,.4,[.38,.5,.28][t])}),new THREE.MeshLambertMaterial({color:new THREE.Color().setHSL(R(),.3,.25)}),new THREE.MeshLambertMaterial({color:new THREE.Color().setHSL(.6,.3,.18)})],
+o=humanoid(...mats,true),hp=(40+wave*11)*[1,.6,4][t];o.g.scale.setScalar(s);scene.add(o.g);
+const z={o,mats,t,s,p:new V(Math.cos(a)*(ARENA-3),0,Math.sin(a)*(ARENA-3)),v:new V,tw:new V,hp,sp:Math.min(4.6,(1.7+wave*.13)*[1,1.7,.65][t])*(.9+R()*.2),dmg:(8+wave*1.2)*[1,.8,2.2][t],r:.45*s,ph:R()*6,yaw:0,rise:1.2,stun:0,atk:0,cd:0,flash:0,dead:false,dt:0,spin:-1};
+z.yaw=Math.atan2(-z.p.x,-z.p.z);zs.push(z)}
+function hurt(z,dmg,dir,head){z.hp-=dmg;z.flash=.12;z.stun=Math.max(z.stun,.12);z.v.x+=dir.x*2;z.v.z+=dir.z*2;
+burst(new V(z.p.x,z.p.y+(head?1.7:1)*z.s,z.p.z),head?10:6,dir,5,BLOOD);sfx(140,.1,'sawtooth',.06);
+if(z.hp<=0){z.dead=true;z.dt=0;z.v.x+=dir.x*5;z.v.z+=dir.z*5;z.v.y+=4;kills++;score+=10*(z.t+1)+(head?15:0);sfx(200,.4,'sawtooth',.08,40)}}
+function shoot(f,rt){shootT=.13;const o=cam.position.clone(),d=new V();cam.getWorldDirection(d);d.x+=(R()-.5)*.012;d.y+=(R()-.5)*.012;d.normalize();
+const dc=o.distanceTo(P.p)-.5;let best=null,bt=1e9,head=false;
+for(const z of zs){if(z.dead||z.rise>0)continue;for(let k=0;k<2;k++){const c=new V(z.p.x,z.p.y+(k?1.72:.95)*z.s,z.p.z),rad=(k?.3:.55)*z.s,oc=c.sub(o),t=oc.dot(d);
+if(t>dc&&oc.lengthSq()-t*t<rad*rad&&t<bt){bt=t;best=z;head=!!k}}}
+const end=o.clone().addScaledVector(d,best?bt:80),mz=new V(P.p.x+f.x*.9+rt.x*.38,P.p.y+1.3,P.p.z+f.z*.9+rt.z*.38),tr=new THREE.Mesh(tg,tm);
+tr.position.copy(mz).add(end).multiplyScalar(.5);tr.lookAt(end);tr.scale.z=mz.distanceTo(end);scene.add(tr);tracers.push({m:tr,l:.05});
+mf.position.copy(mz);mf.intensity=3;sfx(300,.09,'square',.04,60);
+if(best)hurt(best,22*(head?2.5:1),d,head)}
+function doSpin(f){if(spinCd>0||!P.alive||state!=='play')return;spinT=SPIN;spinCd=3;spinId++;P.inv=Math.max(P.inv,SPIN+.1);
+const k=P.v.x||P.v.z?1:0;P.v.x+=f.x*14;P.v.z+=f.z*14;ring.visible=blade.visible=true;shake=.5;sfx(900,.5,'triangle',.08,150)}
+function die(){state='dead';P.alive=false;document.exitPointerLock&&document.exitPointerLock();$('msg').innerHTML='You fell on <b>wave '+wave+'</b><br>Kills: '+kills+' &nbsp; Score: '+score;$('go').textContent='TRY AGAIN';$('ov').style.display='flex'}
+function reset(){zs.forEach(z=>scene.remove(z.o.g));zs.length=0;P.p.set(0,0,0);P.v.set(0,0,0);P.hp=100;P.alive=true;P.inv=0;wave=score=kills=0;spinCd=spinT=0;yaw=0;pitch=.25;nextWave()}
+// input
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space')e.preventDefault();if(e.code==='KeyQ')doSpin(new V(Math.sin(yaw),0,Math.cos(yaw)))});
+addEventListener('keyup',e=>keys[e.code]=0);
+addEventListener('mousedown',e=>{if(state!=='play')return;if(e.button===0)firing=true;if(e.button===2)doSpin(new V(Math.sin(yaw),0,Math.cos(yaw)))});
+addEventListener('mouseup',e=>{if(e.button===0)firing=false});addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('mousemove',e=>{if(state==='play'&&document.pointerLockElement){yaw-=e.movementX*.0022;pitch=Math.max(-.2,Math.min(1.1,pitch+e.movementY*.0022))}});
+$('go').onclick=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(state!=='paused')reset();state='play';$('ov').style.display='none';renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock()};
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&state==='play'){state='paused';firing=false;$('msg').innerHTML='PAUSED';$('go').textContent='RESUME';$('ov').style.display='flex'}});
+// update
+function update(dt){time+=dt;const f=new V(Math.sin(yaw),0,Math.cos(yaw)),rt=new V(-Math.cos(yaw),0,Math.sin(yaw));
+spinCd-=dt;P.inv-=dt;shootT-=dt;shake=Math.max(0,shake-dt*2);vig=Math.max(0,vig-dt*1.5);
+let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0),iz=(keys.KeyW?1:0)-(keys.KeyS?1:0),wx=f.x*iz+rt.x*ix,wz=f.z*iz+rt.z*ix;const l=Math.hypot(wx,wz),spd=(keys.ShiftLeft?10:7)*(spinT>0?.6:1);
+if(l>0){wx=wx/l*spd;wz=wz/l*spd}if(keys.Space&&P.p.y<=.001)P.v.y=9.5;
+move(P,dt,wx,wz,spinT<SPIN*.7,.45);
+if(firing&&shootT<=0&&spinT<=0)shoot(f,rt);
+mf.intensity*=Math.exp(-30*dt);
+// spin
+const o=P.o;let ang=0;
+if(spinT>0){spinT-=dt;const k=1-Math.max(0,spinT)/SPIN;ang=k*TAU*2;ring.position.set(P.p.x,P.p.y+.8,P.p.z);ring.rotation.z=ang;ring.material.opacity=.45*(1-k);ring.scale.setScalar(.6+k*.5);
+blade.position.set(P.p.x,P.p.y+1.1,P.p.z);blade.rotation.y=-ang*1.5;if(spinT<=0)ring.visible=blade.visible=false;
+for(const z of zs){if(z.dead||z.rise>0||z.spin===spinId)continue;const dx=z.p.x-P.p.x,dz=z.p.z-P.p.z,d=Math.hypot(dx,dz)||1;
+if(d<4.6+z.r){z.spin=spinId;z.v.set(dx/d*18/z.s,8,dz/d*18/z.s);z.stun=1.2;z.tw.set(R()*10-5,0,R()*10-5);hurt(z,60,new V(dx/d,0,dz/d),false)}}}
+o.g.position.copy(P.p);o.g.rotation.y=yaw+ang;
+const spd2=Math.hypot(P.v.x,P.v.z);P.ph+=spd2*dt*1.3;const air=P.p.y>.05;
+o.legL.rotation.x=air?.5:Math.sin(P.ph)*.9*Math.min(1,spd2/5);o.legR.rotation.x=-o.legL.rotation.x;
+if(spinT>0){o.armL.rotation.set(0,0,1.5);o.armR.rotation.set(0,0,-1.5)}else{o.armL.rotation.set(-1.4,0,-.25);o.armR.rotation.set(-1.5,0,0)}
+// zombies
+const act=zs.filter(z=>!z.dead&&z.rise<=0);
+for(let i=0;i<act.length;i++){const a=act[i];for(let j=i+1;j<act.length;j++){const b=act[j],dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,m=a.r+b.r,d2=dx*dx+dz*dz;
+if(d2<m*m&&d2>1e-6){const d=Math.sqrt(d2),k=(m-d)/2/d;a.p.x-=dx*k;a.p.z-=dz*k;b.p.x+=dx*k;b.p.z+=dz*k}}
+const dx=a.p.x-P.p.x,dz=a.p.z-P.p.z,m=a.r+.45,d2=dx*dx+dz*dz;if(d2<m*m&&d2>1e-6){const d=Math.sqrt(d2),k=(m-d)/d;a.p.x+=dx*k*.8;a.p.z+=dz*k*.8;P.p.x-=dx*k*.2;P.p.z-=dz*k*.2}}
+for(let i=zs.length-1;i>=0;i--){const z=zs[i],g=z.o.g;
+if(z.rise>0){z.rise-=dt;g.position.set(z.p.x,-2.4*z.s*Math.max(0,z.rise/1.2),z.p.z);g.rotation.y=z.yaw;if(R()<.3)burst(z.p,1,new V,2,DIRT);z.o.armL.rotation.x=z.o.armR.rotation.x=-2.6;continue}
+if(z.dead){z.dt+=dt;move(z,dt,0,0,false,z.r);if(z.dt>5){scene.remove(g);z.mats.forEach(m=>m.dispose());zs.splice(i,1);continue}}
+else{z.stun-=dt;z.cd-=dt;z.atk-=dt;const dx=P.p.x-z.p.x,dz=P.p.z-z.p.z,d=Math.hypot(dx,dz)||1,sw=Math.sin(time*1.7+z.ph)*.35,ctrl=z.stun<=0;
+move(z,dt,(dx/d-dz/d*sw)*z.sp,(dz/d+dx/d*sw)*z.sp,ctrl,z.r);
+if(ctrl){let da=Math.atan2(dx,dz)-z.yaw;da=Math.atan2(Math.sin(da),Math.cos(da));z.yaw+=da*Math.min(1,8*dt)}
+if(ctrl&&d<z.r+1&&z.cd<=0&&P.alive&&Math.abs(P.p.y-z.p.y)<1.3){z.cd=1;z.atk=.4;if(P.inv<=0){P.hp-=z.dmg;P.v.x+=dx/d*6;P.v.z+=dz/d*6;P.v.y=Math.max(P.v.y,2.5);vig=1;shake=Math.max(shake,.25);sfx(90,.2,'sawtooth',.1)}}}
+z.flash-=dt;const fl=Math.max(0,z.flash)/.12*.6;z.mats.forEach(m=>m.emissive.setRGB(fl,fl*.8,fl*.8));
+g.position.set(z.p.x,z.p.y-(z.dead?Math.max(0,z.dt-3.5)*.8:0),z.p.z);g.rotation.y=z.yaw;
+if(z.p.y>.05){g.rotation.x+=z.tw.x*dt;g.rotation.z+=z.tw.z*dt}
+else{const w=r=>((r+Math.PI)%TAU+TAU)%TAU-Math.PI;g.rotation.x=w(g.rotation.x);g.rotation.z=w(g.rotation.z);g.rotation.x+=((z.dead?-1.5:0)-g.rotation.x)*Math.min(1,10*dt);g.rotation.z*=Math.exp(-10*dt)}
+const zo=z.o,sp=Math.hypot(z.v.x,z.v.z);z.ph+=sp*dt*2.2;const w=Math.min(1,sp/2);zo.legL.rotation.x=Math.sin(z.ph)*.8*w;zo.legR.rotation.x=-zo.legL.rotation.x;
+if(!z.dead){zo.armL.rotation.x=zo.armR.rotation.x=-1.4-Math.max(0,z.atk)*2+Math.sin(z.ph*.5)*.12;zo.head.rotation.z=Math.sin(z.ph*.5)*.2}else{zo.armL.rotation.x=-.4;zo.armR.rotation.x=.6}}
+// fx
+for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.l-=dt;q.v.y-=20*dt;q.m.position.addScaledVector(q.v,dt);if(q.m.position.y<.05){q.m.position.y=.05;q.v.y*=-.3;q.v.x*=.6;q.v.z*=.6}
+q.m.scale.setScalar(Math.max(.01,Math.min(1,q.l)));if(q.l<=0){scene.remove(q.m);parts.splice(i,1)}}
+for(let i=tracers.length-1;i>=0;i--){if((tracers[i].l-=dt)<=0){scene.remove(tracers[i].m);tracers.splice(i,1)}}
+// waves
+const alive=zs.filter(z=>!z.dead).length;
+if(toSpawn>0){spawnT-=dt;if(spawnT<=0&&alive<40){spawnZ();toSpawn--;spawnT=Math.max(.25,1.1-wave*.06)}}
+else if(alive===0){breakT-=dt;if(breakT<=0)nextWave()}
+// camera
+const tg2=new V(P.p.x,P.p.y+1.6,P.p.z),cp=Math.cos(pitch),D=6.5;
+cam.position.set(tg2.x-f.x*D*cp+rt.x*1.1+(R()-.5)*shake,Math.max(.5,tg2.y+D*Math.sin(pitch)+.3+(R()-.5)*shake),tg2.z-f.z*D*cp+rt.z*1.1+(R()-.5)*shake);
+cam.lookAt(tg2.x+rt.x*1.1,tg2.y,tg2.z+rt.z*1.1);
+moon.position.set(P.p.x+20,40,P.p.z+10);moon.target.position.copy(P.p);
+$('hpi').style.width=Math.max(0,P.hp)+'%';$('spi').style.width=Math.min(100,(1-spinCd/3)*100)+'%';$('vig').style.opacity=vig;
+$('wave').innerHTML='WAVE '+wave+'<br><small>Zombies left: '+(alive+toSpawn)+'</small>';$('score').textContent='Score '+score;
+if(P.hp<=0&&P.alive)die()}
+let last=performance.now();
+(function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+if(state==='play')update(dt);else if(state==='menu'){time+=dt;cam.position.set(Math.cos(time*.2)*30,12,Math.sin(time*.2)*30);cam.lookAt(0,2,0)}
+renderer.render(scene,cam)})(last);
+</script></body></html>
