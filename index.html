@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DEAD WAVE - 3D Zombie Survival</title>
+<title>DEAD WAVE - FPS Zombie Survival</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#05070a;color:#eee;font:14px system-ui,sans-serif}
 canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}#hud div{position:fixed}
@@ -10,15 +10,24 @@ canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}#hud div{po
 #spin{left:50%;bottom:24px;transform:translateX(-50%);width:240px;height:18px;background:#0008;border:1px solid #fff4}#spin i{background:#4de}
 #spin b{position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;letter-spacing:.1em}
 #ammo{right:16px;bottom:24px;font:700 28px system-ui;text-align:right;text-shadow:0 0 6px #000}#ammo small{font-size:15px;opacity:.85}#shop{left:16px;bottom:24px;font-size:12px;line-height:1.6;text-shadow:0 0 6px #000}
-#xh{left:50%;top:50%;width:6px;height:6px;margin:-3px;border:1px solid #fff;border-radius:50%;opacity:.8}
+#xh{left:50%;top:50%;width:0;height:0;--g:6px;transition:opacity .15s}
+#xh i{position:absolute;background:#fff;box-shadow:0 0 2px #000c}
+#xh i:nth-child(1){left:-1px;bottom:var(--g);width:2px;height:8px}
+#xh i:nth-child(2){left:-1px;top:var(--g);width:2px;height:8px}
+#xh i:nth-child(3){top:-1px;right:var(--g);width:8px;height:2px}
+#xh i:nth-child(4){top:-1px;left:var(--g);width:8px;height:2px}
+#xh i:nth-child(5){left:-1px;top:-1px;width:2px;height:2px}
+#hm{left:50%;top:50%;width:24px;height:24px;margin:-12px;opacity:0}
+#hm:before,#hm:after{content:'';position:absolute;left:11px;top:0;width:2px;height:24px;background:linear-gradient(#fff 0 35%,transparent 35% 65%,#fff 65%);transform:rotate(45deg)}#hm:after{transform:rotate(-45deg)}
+#hm.k:before,#hm.k:after{background:linear-gradient(#f33 0 35%,transparent 35% 65%,#f33 65%)}
 #banner{left:50%;top:30%;transform:translateX(-50%);font:900 56px system-ui;opacity:0;text-shadow:0 0 20px #f00;white-space:nowrap}
 @keyframes bn{0%{opacity:0;transform:translateX(-50%) scale(1.4)}15%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
 #vig{inset:0;box-shadow:inset 0 0 160px 40px #c00;opacity:0}
 #ov{position:fixed;inset:0;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;line-height:1.6}
 #ov h1{font:900 64px system-ui;margin:0;color:#c33;letter-spacing:.08em}#ov button{font:700 18px system-ui;padding:12px 36px;background:#c33;color:#fff;border:0;cursor:pointer}
 </style></head><body>
-<div id="hud"><div id="hp"><i id="hpi"></i></div><div id="wave"></div><div id="score"></div><div id="spin"><i id="spi"></i><b>SPIN MOVE [Q / RIGHT CLICK]</b></div><div id="ammo"></div><div id="shop"></div><div id="xh"></div><div id="banner"></div><div id="vig"></div></div>
-<div id="ov"><h1>DEAD WAVE</h1><p id="msg">Survive endless waves. Zombies get faster, tougher and nastier every round.<br><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> aim &nbsp; <b>Left click</b> shoot<br><b>Q / Right click</b>: SPIN MOVE - dash and launch every zombie around you<br><b>1</b> pistol (12 mag, 2s reload) &nbsp; <b>2</b> sword (never reloads) &nbsp; <b>R</b> reload<br>Zombies drop coins: <b>B</b> buy ammo &nbsp; <b>H</b> health &nbsp; <b>U</b> sword upgrade</p><button id="go">PLAY</button></div>
+<div id="hud"><div id="hp"><i id="hpi"></i></div><div id="wave"></div><div id="score"></div><div id="spin"><i id="spi"></i><b>SPIN MOVE [Q / RIGHT CLICK]</b></div><div id="ammo"></div><div id="shop"></div><div id="xh"><i></i><i></i><i></i><i></i><i></i></div><div id="hm"></div><div id="banner"></div><div id="vig"></div></div>
+<div id="ov"><h1>DEAD WAVE</h1><p id="msg">First-person zombie survival. Zombies get faster, tougher and nastier every round.<br><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> look &nbsp; <b>Left click</b> shoot / slash<br><b>Q / Right click</b>: SPIN MOVE - dash and launch every zombie around you<br><b>1</b> pistol (12 mag, 2s reload) &nbsp; <b>2</b> sword (never reloads) &nbsp; <b>R</b> reload<br>Zombies drop coins: <b>B</b> buy ammo &nbsp; <b>H</b> health &nbsp; <b>U</b> sword upgrade</p><button id="go">PLAY</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 let leetcode = "3130"; // Store as a string to match prompt() output
@@ -27,14 +36,17 @@ let inputCode = prompt("Code to access?");
 if (inputCode === leetcode) {
   // Code to run if access is granted
 
-const $=id=>document.getElementById(id),R=Math.random,TAU=Math.PI*2,V=THREE.Vector3,G=26,ARENA=48,SPIN=.6;
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.prepend(renderer.domElement);
+const $=id=>document.getElementById(id),R=Math.random,TAU=Math.PI*2,V=THREE.Vector3,G=26,ARENA=48,SPIN=.6,EYE=1.62,RL=2,SW=.5;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sm=t=>t*t*(3-2*t),seg=(t,a,b)=>sm(clamp((t-a)/(b-a))),lerp=(a,b,t)=>a+(b-a)*t,lv=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.autoClear=false;document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0d14);scene.fog=new THREE.FogExp2(0x0a0d14,.022);
-const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,200);
+const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.05,200);cam.rotation.order='YXZ';
 scene.add(new THREE.HemisphereLight(0x6677aa,0x221a14,.75));
 const moon=new THREE.DirectionalLight(0xaabbff,.9);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);const sc=moon.shadow.camera;sc.left=sc.bottom=-35;sc.right=sc.top=35;sc.far=120;scene.add(moon,moon.target);
 const mf=new THREE.PointLight(0xffaa55,0,14);scene.add(mf);
-addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+// viewmodel scene (rendered on top so weapons never clip into walls/zombies)
+const vScene=new THREE.Scene(),vCam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.01,10);
+addEventListener('resize',()=>{cam.aspect=vCam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();vCam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 // world
 {const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#1b2418';g.fillRect(0,0,256,256);
 for(let i=0;i<1800;i++){g.fillStyle=`rgba(${R()*60|0},${60+R()*50|0},${R()*40|0},.3)`;g.fillRect(R()*256,R()*256,2,2)}
@@ -46,7 +58,7 @@ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32
 const obs=[];for(let i=0;i<16;i++){const a=R()*TAU,d=9+R()*30,x=Math.cos(a)*d,z=Math.sin(a)*d,c=R()<.5,h=c?3:1.3;
 const m=new THREE.Mesh(c?new THREE.CylinderGeometry(.9,.9,h,10):new THREE.BoxGeometry(2,h,2),new THREE.MeshLambertMaterial({color:c?0x555a60:0x6b4a2a}));
 m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;scene.add(m);obs.push({x,z,r:c?.9:1.15,h})}
-// models
+// zombie models
 const gc={},mat=c=>new THREE.MeshLambertMaterial({color:c}),eyeM=new THREE.MeshBasicMaterial({color:0xff2200});
 const bx=(w,h,d,top)=>{const k=[w,h,d,top]+'';if(!gc[k]){const g=new THREE.BoxGeometry(w,h,d);top&&g.translate(0,-h/2,0);gc[k]=g}return gc[k]};
 const part=(w,h,d,m,x,y,z,top)=>{const p=new THREE.Mesh(bx(w,h,d,top),m);p.position.set(x,y,z);p.castShadow=true;return p};
@@ -55,15 +67,97 @@ o.legL=part(.22,.8,.22,pa,.14,.8,0,1);o.legR=part(.22,.8,.22,pa,-.14,.8,0,1);o.t
 o.head=part(.32,.32,.32,sk,0,1.68,0);o.armL=part(.18,.65,.18,sk,.38,1.45,0,1);o.armR=part(.18,.65,.18,sk,-.38,1.45,0,1);
 if(eyes)for(const s of[-1,1]){const e=new THREE.Mesh(bx(.07,.05,.04),eyeM);e.position.set(s*.08,.03,.165);o.head.add(e)}
 o.g.add(o.legL,o.legR,o.torso,o.head,o.armL,o.armR);return o}
-const P={p:new V,v:new V,hp:100,inv:0,alive:true,ph:0,o:humanoid(mat(0xd9a77a),mat(0x2a5a8a),mat(0x333344))};
-P.gun=part(.09,.5,.12,mat(0x111111),0,-.72,0);P.sword=part(.07,1,.16,mat(0xcfd8e0),0,-.9,0);P.sword.visible=false;P.o.armR.add(P.gun,P.sword);scene.add(P.o.g);
+const P={p:new V,v:new V,hp:100,inv:0,alive:true};
 const ring=new THREE.Mesh(new THREE.RingGeometry(1.2,4.6,40),new THREE.MeshBasicMaterial({color:0x66ddff,transparent:true,opacity:.4,side:2}));ring.rotation.x=-Math.PI/2;
 const blade=new THREE.Mesh(new THREE.BoxGeometry(9.2,.06,.35),new THREE.MeshBasicMaterial({color:0xcff8ff}));ring.visible=blade.visible=false;scene.add(ring,blade);
+
+// ================= VIEWMODEL: lighting, reflections, materials =================
+vScene.add(new THREE.HemisphereLight(0x8899cc,0x2a2018,.85));
+{const k=new THREE.DirectionalLight(0xc0d0ff,1);k.position.set(-1,2,1.5);vScene.add(k);const f=new THREE.DirectionalLight(0xffc890,.3);f.position.set(2,-1,1);vScene.add(f)}
+const vFlash=new THREE.PointLight(0xffaa55,0,2.5);vScene.add(vFlash);
+{const r=new THREE.DirectionalLight(0xffffff,.55);r.position.set(.5,1,-1.5);vScene.add(r);const u=new THREE.PointLight(0x9fb4ff,.6,3);u.position.set(-.3,.6,.2);vScene.add(u)}
+function texN(n,fn,rep=1){const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');fn(g,n);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);return t}
+const stip=texN(64,(g,n)=>{g.fillStyle='#808080';g.fillRect(0,0,n,n);for(let i=0;i<1100;i++){const v=R()*255|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(R()*n,R()*n,2,2)}},3);
+const wrapT=texN(64,(g,n)=>{g.fillStyle='#4a2e1c';g.fillRect(0,0,n,n);g.strokeStyle='#1c100a';g.lineWidth=5;for(let i=-n;i<n*2;i+=14){g.beginPath();g.moveTo(i,0);g.lineTo(i+n*.6,n);g.stroke()}},2);
+const brushed=texN(128,(g,n)=>{g.fillStyle='#888';g.fillRect(0,0,n,n);for(let i=0;i<400;i++){const v=110+R()*60|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(0,R()*n,n,1)}});
+const SM=(c,m,r,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:m,roughness:r},o));
+const M={steel:SM(0x34373c,.55,.38,{roughnessMap:brushed}),poly:SM(0x17181b,.05,.78,{bumpMap:stip,bumpScale:.0012}),barrel:SM(0x9a9ea3,.6,.3),brass:SM(0xd4a84a,.6,.3),
+blade:SM(0xc8ced6,.55,.22,{roughnessMap:brushed}),fuller:SM(0x7f878f,.55,.3),guard:SM(0x9a7a40,.55,.35),leather:SM(0xffffff,0,.85,{map:wrapT,bumpMap:wrapT,bumpScale:.002}),
+glove:SM(0x2a2826,0,.92,{bumpMap:stip,bumpScale:.0008}),knuckle:SM(0x1a1918,.1,.6),sleeve:SM(0x3d4734,0,.95),cuff:SM(0x2c3326,0,.95),
+black:new THREE.MeshBasicMaterial({color:0x000000}),tritium:new THREE.MeshBasicMaterial({color:0x8dff9a}),white:new THREE.MeshBasicMaterial({color:0xffffff})};
+const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),C=(r1,r2,h,s=12)=>new THREE.CylinderGeometry(r1,r2,h,s);
+const mk=(geo,m,parent,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);parent&&parent.add(o);return o};
+function forearm(parent,x,y,z,dx,dy,dz,len=.55){const g=new THREE.Group();g.position.set(x,y,z);g.quaternion.setFromUnitVectors(new V(0,0,1),new V(dx,dy,dz).normalize());
+mk(C(.027,.03,.07,12).rotateX(Math.PI/2).translate(0,0,.025),M.glove,g);mk(C(.037,.037,.05,12).rotateX(Math.PI/2).translate(0,0,.075),M.cuff,g);
+mk(C(.036,.046,len,12).rotateX(Math.PI/2).translate(0,0,.1+len/2),M.sleeve,g);parent.add(g);return g}
+
+const VM=new THREE.Group();vScene.add(VM);
+// ---------- PISTOL (striker-fired, polymer frame) ----------
+const gunRoot=new THREE.Group(),gun=new THREE.Group(),slide=new THREE.Group();VM.add(gunRoot);gunRoot.add(gun);gun.add(slide);
+mk(B(.03,.03,.19),M.steel,slide,0,0,-.065);mk(B(.022,.006,.186),M.steel,slide,0,.017,-.065);
+for(let i=0;i<6;i++)mk(B(.0315,.022,.0025),M.knuckle,slide,0,-.002,.026-i*.005);
+for(let i=0;i<4;i++)mk(B(.0315,.018,.0022),M.knuckle,slide,0,-.002,-.12-i*.005);
+mk(B(.003,.013,.042),M.barrel,slide,.0145,.008,-.035);mk(B(.004,.004,.042),M.black,slide,.0135,.0015,-.035);
+mk(B(.005,.008,.008),M.steel,slide,0,.024,-.15);mk(B(.0025,.0025,.001),M.tritium,slide,0,.025,-.1455);
+for(const s of[-1,1]){mk(B(.008,.009,.009),M.steel,slide,s*.0078,.024,.022);mk(B(.002,.002,.001),M.tritium,slide,s*.0068,.025,.0266)}
+mk(C(.0075,.0075,.012,14).rotateX(Math.PI/2),M.barrel,slide,0,.002,-.158);mk(C(.0045,.0045,.001,12).rotateX(Math.PI/2),M.black,slide,0,.002,-.1645);
+mk(B(.028,.02,.15),M.poly,gun,0,-.025,-.07);mk(B(.024,.008,.05),M.poly,gun,0,-.038,-.11);
+for(let i=0;i<3;i++)mk(B(.026,.003,.006),M.knuckle,gun,0,-.0425,-.098-i*.012);
+mk(new THREE.TorusGeometry(.018,.0035,6,16,Math.PI),M.poly,gun,0,-.035,-.035,Math.PI,Math.PI/2,0);
+const trigger=mk(B(.006,.02,.006),M.steel,gun,0,-.044,-.03,.3);
+mk(B(.003,.006,.03),M.steel,gun,-.0155,-.014,-.02);mk(B(.028,.008,.03),M.poly,gun,0,-.017,.035);
+const gripG=new THREE.Group();gripG.position.set(0,-.03,.03);gripG.rotation.x=-.25;gun.add(gripG);
+mk(B(.03,.1,.048),M.poly,gripG,0,-.055,0);mk(B(.032,.07,.036),M.poly,gripG,0,-.058,.003);
+const magG=new THREE.Group();gripG.add(magG);mk(B(.025,.1,.038),M.steel,magG,0,-.058,0);mk(B(.032,.013,.052),M.poly,magG,0,-.112,.002);
+mk(C(.0045,.0045,.022,10).rotateX(Math.PI/2),M.brass,magG,0,-.005,-.004);
+const muzzle=new THREE.Object3D();muzzle.position.set(0,.002,-.175);gun.add(muzzle);const ejp=new THREE.Object3D();ejp.position.set(.018,.01,-.035);slide.add(ejp);
+const flashTex=texN(64,(g,n)=>{g.translate(32,32);for(let i=0;i<7;i++){g.rotate(TAU/7);g.fillStyle='rgba(255,190,80,.55)';g.beginPath();g.moveTo(-3,0);g.lineTo(0,-31);g.lineTo(3,0);g.fill()}
+const gr=g.createRadialGradient(0,0,0,0,0,30);gr.addColorStop(0,'rgba(255,255,235,1)');gr.addColorStop(.3,'rgba(255,200,90,.9)');gr.addColorStop(1,'rgba(255,120,20,0)');g.fillStyle=gr;g.fillRect(-32,-32,64,64)});
+const flash=new THREE.Sprite(new THREE.SpriteMaterial({map:flashTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));flash.position.set(0,.002,-.2);flash.visible=false;gun.add(flash);
+// right hand around the grip
+mk(B(.024,.082,.07),M.glove,gripG,.025,-.056,.006);
+for(let i=0;i<3;i++){mk(B(.052,.021,.024),M.glove,gripG,.002,-.04-i*.024,-.034);mk(B(.012,.019,.006),M.knuckle,gripG,.022,-.04-i*.024,-.047)}
+mk(B(.012,.065,.02),M.glove,gripG,-.022,-.064,-.02);
+mk(B(.012,.013,.04),M.glove,gun,.012,-.043,-.024,0,.25,0);
+forearm(gripG,.024,-.085,.045,.35,-.45,1,.55);
+// left support hand (moves independently for reloads)
+const lh=new THREE.Group();gun.add(lh);
+mk(B(.022,.078,.066),M.glove,lh,0,0,0);mk(B(.062,.058,.022),M.glove,lh,.028,-.006,-.047);mk(B(.006,.05,.012),M.knuckle,lh,.06,-.006,-.047);
+mk(B(.016,.016,.062),M.glove,lh,.005,.042,-.05);
+forearm(lh,-.01,-.03,.03,-.5,-.5,1,.55);
+const LR=[-.03,-.07,.005];lh.position.set(...LR);
+// ---------- SWORD (arming sword) ----------
+const swordRoot=new THREE.Group(),sword=new THREE.Group();VM.add(swordRoot);swordRoot.add(sword);swordRoot.visible=false;
+{const w=.02,L=.78,sh=new THREE.Shape();sh.moveTo(-w,0);sh.lineTo(-w*.82,L*.8);sh.quadraticCurveTo(-w*.55,L*.94,0,L);sh.quadraticCurveTo(w*.55,L*.94,w*.82,L*.8);sh.lineTo(w,0);sh.lineTo(-w,0);
+const bg=new THREE.ExtrudeGeometry(sh,{depth:.002,bevelEnabled:true,bevelThickness:.0028,bevelSize:.008,bevelSegments:1,curveSegments:10});bg.translate(0,0,-.001);
+mk(bg,M.blade,sword,0,.105,0);for(const s of[-1,1])mk(B(.008,.5,.0012),M.fuller,sword,0,.38,s*.0035);
+mk(B(.2,.02,.032),M.guard,sword,0,.093,0);for(const s of[-1,1]){mk(new THREE.SphereGeometry(.016,12,8),M.guard,sword,s*.1,.093,0)}
+mk(B(.05,.03,.036),M.guard,sword,0,.093,0);
+mk(C(.015,.016,.17,14),M.leather,sword,0,0,0);for(const y of[-.082,.08])mk(new THREE.TorusGeometry(.016,.0025,6,14),M.guard,sword,0,y,0,Math.PI/2);
+mk(new THREE.SphereGeometry(.026,16,12),M.guard,sword,0,-.108,0);mk(C(.007,.007,.012),M.guard,sword,0,-.137,0)}
+mk(B(.062,.092,.062),M.glove,sword,.004,-.008,0);for(let i=0;i<4;i++)mk(B(.012,.02,.01),M.knuckle,sword,.0,.025-i*.022,-.033);
+mk(B(.02,.042,.022),M.glove,sword,-.032,.02,-.01,0,0,.3);
+forearm(sword,.01,-.035,.03,.35,-1,.55,.55);
+// sword motion trail
+const TN=14,trP=new Float32Array(TN*6),trC=new Float32Array(TN*6),trG=new THREE.BufferGeometry();trG.setAttribute('position',new THREE.BufferAttribute(trP,3));trG.setAttribute('color',new THREE.BufferAttribute(trC,3));
+{const ix=[];for(let i=0;i<TN-1;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}trG.setIndex(ix)}
+const trail=new THREE.Mesh(trG,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));trail.frustumCulled=false;vScene.add(trail);const th=[];
+const shells=[],shellG=C(.0045,.0045,.02,8);
+// sword poses [x,y,z,rx,ry,rz] in viewmodel space
+const SI=[.24,-.3,-.44,-.95,.15,.5],
+SW1=[[.34,-.08,-.32,.15,-.25,-.55],[-.22,-.3,-.52,-1.75,.3,1.55],[-.32,-.38,-.46,-1.95,.4,1.9]],
+SW2=[[-.06,-.06,-.34,.05,.3,.95],[.36,-.34,-.5,-1.6,-.3,-1.45],[.44,-.42,-.44,-1.85,-.4,-1.75]];
+
 // audio
-let AC;const sfx=(f,d,ty='square',v=.05,f2)=>{if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2||f/2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start();o.stop(t+d)};
+let AC,NB;const sfx=(f,d,ty='square',v=.05,f2)=>{if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2||f/2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start();o.stop(t+d)};
+function noise(d,v,f1,f2,type='lowpass',q=1){if(!AC)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=R()*2-1}
+const t=AC.currentTime,s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f1,t);fl.frequency.exponentialRampToValueAtTime(f2,t+d);
+g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl).connect(g).connect(AC.destination);s.start(t,R()*.4);s.stop(t+d)}
+const S={shot(){noise(.4,.55,7000,250);sfx(110,.2,'sine',.3,35)},click(){noise(.035,.3,4200,2600,'bandpass',4)},clack(){noise(.08,.4,2600,1100,'bandpass',2);sfx(320,.05,'square',.04,180)},
+whoosh(){noise(.28,.3,500,2600,'bandpass',1.4)},step(){noise(.09,.07,420,140)},slice(){noise(.14,.35,3200,700,'bandpass',1);sfx(130,.14,'sawtooth',.09)},empty(){noise(.03,.25,6000,4500,'highpass')},shell(){sfx(2400+R()*800,.06,'sine',.02,1800)}};
 // particles
-const BLOOD=new THREE.MeshBasicMaterial({color:0x8a0f0f}),DIRT=new THREE.MeshBasicMaterial({color:0x3a2a1a}),pg=new THREE.BoxGeometry(.1,.1,.1),parts=[],tracers=[],tg=new THREE.BoxGeometry(.03,.03,1),tm=new THREE.MeshBasicMaterial({color:0xffe9a0});
-function burst(p,n,dir,sp,m){for(let i=0;i<n&&parts.length<260;i++){const q=new THREE.Mesh(pg,m);q.position.copy(p);scene.add(q);parts.push({m:q,l:.8+R()*.8,v:new V((R()-.5)*sp+dir.x*sp*.6,R()*sp*.8+1,(R()-.5)*sp+dir.z*sp*.6)})}}
+const BLOOD=new THREE.MeshBasicMaterial({color:0x8a0f0f}),DIRT=new THREE.MeshBasicMaterial({color:0x3a2a1a}),pg=new THREE.BoxGeometry(.1,.1,.1),parts=[],tracers=[],tg=new THREE.BoxGeometry(.015,.015,1),tm=new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.8});
+function burst(p,n,dir,sp,m,sc=1){for(let i=0;i<n&&parts.length<260;i++){const q=new THREE.Mesh(pg,m);q.position.copy(p);q.scale.setScalar(sc);scene.add(q);parts.push({m:q,l:.8+R()*.8,s:sc,v:new V((R()-.5)*sp+dir.x*sp*.6,R()*sp*.8+1,(R()-.5)*sp+dir.z*sp*.6)})}}
 // physics
 function move(e,dt,wx,wz,ctrl,r){const gr=e.p.y<=.001;
 if(ctrl){const a=Math.min(1,(gr?9:1.2)*dt);e.v.x+=(wx-e.v.x)*a;e.v.z+=(wz-e.v.z)*a}else if(gr){const k=Math.exp(-5*dt);e.v.x*=k;e.v.z*=k}
@@ -71,13 +165,15 @@ e.v.y-=G*dt;e.p.addScaledVector(e.v,dt);if(e.p.y<0){e.p.y=0;e.v.y=0}
 for(const o of obs){const dx=e.p.x-o.x,dz=e.p.z-o.z,d=Math.hypot(dx,dz)||1,m=r+o.r;if(d<m&&e.p.y<o.h){const nx=dx/d,nz=dz/d;e.p.x=o.x+nx*m;e.p.z=o.z+nz*m;const vn=e.v.x*nx+e.v.z*nz;if(vn<0){e.v.x-=vn*nx;e.v.z-=vn*nz}}}
 const d=Math.hypot(e.p.x,e.p.z);if(d>ARENA-1){e.p.x*=(ARENA-1)/d;e.p.z*=(ARENA-1)/d}}
 // state
-const zs=[],keys={};let state='menu',yaw=0,pitch=.25,time=0,wave=0,toSpawn=0,spawnT=0,breakT=4,score=0,kills=0,shootT=0,spinT=0,spinCd=0,spinId=0,shake=0,vig=0,firing=false;
-let mag=12,reserve=88,reloadT=0,coins=0,weapon=0,swingT=0,swordDmg=45;
+const zs=[],keys={};let state='menu',yaw=0,pitch=0,time=0,wave=0,toSpawn=0,spawnT=0,breakT=4,score=0,kills=0,shootT=0,spinT=0,spinCd=0,spinId=0,shake=0,vig=0,firing=false;
+let mag=12,reserve=88,reloadT=0,reloadEmpty=false,autoRl=0,coins=0,weapon=0,pendW=-1,drawK=0,swingT=0,swingSide=1,swingHit=true,swordDmg=45;
+let rec=0,recV=0,recYaw=0,slideT=0,slideLock=false,camKick=0,spread=0,stepPh=0,lastStep=0,sprintK=0,airK=0,swayX=0,swayY=0,mdx=0,mdy=0,roll=0,hurtRoll=0,landT=0,landA=0,wasAir=false,hmT=0,flashT=0;
 const cs=[],coinG=new THREE.CylinderGeometry(.22,.22,.06,12).rotateX(Math.PI/2),coinM=new THREE.MeshBasicMaterial({color:0xffd23a}),price=[()=>25,()=>40,()=>50+(swordDmg-45)*3];
 function dropCoins(z){for(let i=0;i<1+z.t*2;i++){const m=new THREE.Mesh(coinG,coinM);m.position.set(z.p.x,z.p.y+1,z.p.z);scene.add(m);cs.push({m,v:new V((R()-.5)*5,5+R()*3,(R()-.5)*5),val:3+wave,l:25})}}
-function startReload(){if(weapon===0&&reloadT<=0&&mag<12&&reserve>0){reloadT=2;sfx(250,.3,'square',.04,500)}}
-function swing(f){shootT=.45;swingT=.3;sfx(500,.15,'triangle',.05,150);for(const z of zs){if(z.dead||z.rise>0)continue;const dx=z.p.x-P.p.x,dz=z.p.z-P.p.z,d=Math.hypot(dx,dz)||1;
-if(d<3+z.r&&(dx*f.x+dz*f.z)/d>.35){z.v.x+=dx/d*7/z.s;z.v.z+=dz/d*7/z.s;z.stun=.5;hurt(z,swordDmg,new V(dx/d,0,dz/d),false)}}}
+function startReload(){if(weapon===0&&pendW<0&&reloadT<=0&&mag<12&&reserve>0){reloadT=RL;reloadEmpty=mag===0;autoRl=0}}
+function swingHitDo(f){let hit=false;for(const z of zs){if(z.dead||z.rise>0)continue;const dx=z.p.x-P.p.x,dz=z.p.z-P.p.z,d=Math.hypot(dx,dz)||1;
+if(d<3+z.r&&(dx*f.x+dz*f.z)/d>.35){z.v.x+=dx/d*7/z.s;z.v.z+=dz/d*7/z.s;z.stun=.5;hurt(z,swordDmg,new V(dx/d,0,dz/d),false);hit=true}}
+if(hit){S.slice();shake=Math.max(shake,.15)}}
 function buy(i){const c=price[i]();if(coins<c||(i===1&&P.hp>=100)){sfx(150,.15);return}coins-=c;if(i===0)reserve+=36;else if(i===1)P.hp=Math.min(100,P.hp+35);else swordDmg+=15;sfx(700,.15,'sine',.06,1400)}
 function banner(t){const b=$('banner');b.textContent=t;b.style.animation='none';b.offsetWidth;b.style.animation='bn 2.2s forwards'}
 function nextWave(){wave++;toSpawn=4+wave*3;spawnT=1;breakT=4;P.hp=Math.min(100,P.hp+15);banner('WAVE '+wave)}
@@ -87,51 +183,95 @@ o=humanoid(...mats,true),hp=(40+wave*11)*[1,.6,4][t];o.g.scale.setScalar(s);scen
 const z={o,mats,t,s,p:new V(Math.cos(a)*(ARENA-3),0,Math.sin(a)*(ARENA-3)),v:new V,tw:new V,hp,sp:Math.min(4.6,(1.7+wave*.13)*[1,1.7,.65][t])*(.9+R()*.2),dmg:(8+wave*1.2)*[1,.8,2.2][t],r:.45*s,ph:R()*6,yaw:0,rise:1.2,stun:0,atk:0,cd:0,flash:0,dead:false,dt:0,spin:-1};
 z.yaw=Math.atan2(-z.p.x,-z.p.z);zs.push(z)}
 function hurt(z,dmg,dir,head){z.hp-=dmg;z.flash=.12;z.stun=Math.max(z.stun,.12);z.v.x+=dir.x*2;z.v.z+=dir.z*2;
-burst(new V(z.p.x,z.p.y+(head?1.7:1)*z.s,z.p.z),head?10:6,dir,5,BLOOD);sfx(140,.1,'sawtooth',.06);
-if(z.hp<=0){z.dead=true;z.dt=0;z.v.x+=dir.x*5;z.v.z+=dir.z*5;z.v.y+=4;kills++;score+=10*(z.t+1)+(head?15:0);dropCoins(z);sfx(200,.4,'sawtooth',.08,40)}}
-function shoot(f,rt){shootT=.13;const o=cam.position.clone(),d=new V();cam.getWorldDirection(d);d.x+=(R()-.5)*.012;d.y+=(R()-.5)*.012;d.normalize();
-const dc=o.distanceTo(P.p)-.5;let best=null,bt=1e9,head=false;
-for(const z of zs){if(z.dead||z.rise>0)continue;for(let k=0;k<2;k++){const c=new V(z.p.x,z.p.y+(k?1.72:.95)*z.s,z.p.z),rad=(k?.3:.55)*z.s,oc=c.sub(o),t=oc.dot(d);
-if(t>dc&&oc.lengthSq()-t*t<rad*rad&&t<bt){bt=t;best=z;head=!!k}}}
-const end=o.clone().addScaledVector(d,best?bt:80),mz=new V(P.p.x+f.x*.9+rt.x*.38,P.p.y+1.3,P.p.z+f.z*.9+rt.z*.38),tr=new THREE.Mesh(tg,tm);
-tr.position.copy(mz).add(end).multiplyScalar(.5);tr.lookAt(end);tr.scale.z=mz.distanceTo(end);scene.add(tr);tracers.push({m:tr,l:.05});
-mf.position.copy(mz);mf.intensity=3;sfx(300,.09,'square',.04,60);
+burst(new V(z.p.x,z.p.y+(head?1.7:1)*z.s,z.p.z),head?10:6,dir,5,BLOOD);sfx(140,.1,'sawtooth',.06);hmT=.25;$('hm').className='';
+if(z.hp<=0){z.dead=true;z.dt=0;z.v.x+=dir.x*5;z.v.z+=dir.z*5;z.v.y+=4;kills++;score+=10*(z.t+1)+(head?15:0);dropCoins(z);sfx(200,.4,'sawtooth',.08,40);$('hm').className='k'}}
+const tmp=new V();
+function shoot(){shootT=.16;S.shot();const o=cam.position.clone(),d=new V();cam.getWorldDirection(d);
+const sp=.004+spread*.006+(Math.hypot(P.v.x,P.v.z)>1?.01:0)+(P.p.y>0?.03:0);d.x+=(R()-.5)*sp;d.y+=(R()-.5)*sp;d.z+=(R()-.5)*sp;d.normalize();
+let best=null,bt=1e9,head=false;
+for(const z of zs){if(z.dead||z.rise>0)continue;for(let k=0;k<2;k++){const c=new V(z.p.x,z.p.y+(k?1.7:.95)*z.s,z.p.z),rad=(k?.22:.5)*z.s,oc=c.sub(o),t=oc.dot(d);
+if(t>0&&oc.lengthSq()-t*t<rad*rad&&t<bt){bt=t;best=z;head=!!k}}}
+let ot=90;for(const ob of obs){const ox=o.x-ob.x,oz=o.z-ob.z,a=d.x*d.x+d.z*d.z,b=ox*d.x+oz*d.z,c=ox*ox+oz*oz-ob.r*ob.r,disc=b*b-a*c;
+if(a>1e-6&&disc>0){const t=(-b-Math.sqrt(disc))/a;if(t>0&&t<ot&&o.y+d.y*t<ob.h)ot=t}}
+if(d.y<0)ot=Math.min(ot,-o.y/d.y);if(best&&bt>ot)best=null;
+const end=o.clone().addScaledVector(d,best?bt:ot);if(!best&&ot<90)burst(end,5,new V(-d.x,0,-d.z),3,DIRT,.5);
+muzzle.getWorldPosition(tmp);const mz=cam.localToWorld(tmp.clone()),tr=new THREE.Mesh(tg,tm);
+tr.position.copy(mz).add(end).multiplyScalar(.5);tr.lookAt(end);tr.scale.z=mz.distanceTo(end);scene.add(tr);tracers.push({m:tr,l:.04});
+mf.position.copy(mz);mf.intensity=3;vFlash.position.copy(tmp);vFlash.intensity=3;flashT=.05;flash.material.rotation=R()*TAU;flash.scale.setScalar(.09+R()*.06);
+recV+=9+R()*2;recYaw=(R()-.5)*.6;camKick+=.03;spread+=1;slideT=.07;
+ejp.getWorldPosition(tmp);const sm_=new THREE.Mesh(shellG,M.brass);sm_.position.copy(tmp);vScene.add(sm_);
+shells.push({m:sm_,v:new V(1.3+R()*.5,1.1+R()*.5,.3+R()*.3),a:new V(R()*30,R()*30,R()*30),l:.8,s:0});
 if(best)hurt(best,22*(head?2.5:1),d,head)}
 function doSpin(f){if(spinCd>0||!P.alive||state!=='play')return;spinT=SPIN;spinCd=3;spinId++;P.inv=Math.max(P.inv,SPIN+.1);
-const k=P.v.x||P.v.z?1:0;P.v.x+=f.x*14;P.v.z+=f.z*14;ring.visible=blade.visible=true;shake=.5;sfx(900,.5,'triangle',.08,150)}
+P.v.x+=f.x*14;P.v.z+=f.z*14;ring.visible=blade.visible=true;shake=.5;sfx(900,.5,'triangle',.08,150);S.whoosh()}
 function die(){state='dead';P.alive=false;document.exitPointerLock&&document.exitPointerLock();$('msg').innerHTML='You fell on <b>wave '+wave+'</b><br>Kills: '+kills+' &nbsp; Score: '+score;$('go').textContent='TRY AGAIN';$('ov').style.display='flex'}
-function reset(){zs.forEach(z=>scene.remove(z.o.g));zs.length=0;P.p.set(0,0,0);P.v.set(0,0,0);P.hp=100;P.alive=true;P.inv=0;wave=score=kills=0;spinCd=spinT=0;mag=12;reserve=88;reloadT=0;coins=0;weapon=0;swordDmg=45;swingT=0;cs.forEach(c=>scene.remove(c.m));cs.length=0;yaw=0;pitch=.25;nextWave()}
+function reset(){zs.forEach(z=>scene.remove(z.o.g));zs.length=0;P.p.set(0,0,0);P.v.set(0,0,0);P.hp=100;P.alive=true;P.inv=0;wave=score=kills=0;spinCd=spinT=0;mag=12;reserve=88;reloadT=0;coins=0;weapon=0;pendW=-1;drawK=1;swordDmg=45;swingT=0;
+slideLock=false;rec=recV=camKick=spread=0;cs.forEach(c=>scene.remove(c.m));cs.length=0;yaw=0;pitch=0;nextWave()}
 // input
+const setW=w=>{if(state==='play'&&w!==(pendW>=0?pendW:weapon)){pendW=w;reloadT=0;swingT=0;autoRl=0}};
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space')e.preventDefault();if(e.code==='KeyQ')doSpin(new V(Math.sin(yaw),0,Math.cos(yaw)));
-if(state==='play'){if(e.code==='KeyR')startReload();if(e.code==='Digit1'||e.code==='Digit2'){weapon=e.code==='Digit2'?1:0;reloadT=0}if(e.code==='KeyB')buy(0);if(e.code==='KeyH')buy(1);if(e.code==='KeyU')buy(2)}});
+if(state==='play'){if(e.code==='KeyR')startReload();if(e.code==='Digit1')setW(0);if(e.code==='Digit2')setW(1);if(e.code==='KeyB')buy(0);if(e.code==='KeyH')buy(1);if(e.code==='KeyU')buy(2)}});
 addEventListener('keyup',e=>keys[e.code]=0);
 addEventListener('mousedown',e=>{if(state!=='play')return;if(e.button===0)firing=true;if(e.button===2)doSpin(new V(Math.sin(yaw),0,Math.cos(yaw)))});
 addEventListener('mouseup',e=>{if(e.button===0)firing=false});addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('mousemove',e=>{if(state==='play'&&document.pointerLockElement){yaw-=e.movementX*.0022;pitch=Math.max(-.2,Math.min(1.1,pitch+e.movementY*.0022))}});
+addEventListener('mousemove',e=>{if(state==='play'&&document.pointerLockElement){yaw-=e.movementX*.0022;pitch=clamp(pitch-e.movementY*.0022,-1.45,1.45);mdx+=e.movementX;mdy+=e.movementY}});
 $('go').onclick=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(state!=='paused')reset();state='play';$('ov').style.display='none';renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock()};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&state==='play'){state='paused';firing=false;$('msg').innerHTML='PAUSED';$('go').textContent='RESUME';$('ov').style.display='flex'}});
+
+// ================= VIEWMODEL ANIMATION =================
+const PG=d=>[0,-.03-.969*d,.03+.247*d],PD=[-.07,-.56,.17];
+function animGun(dt){let px=.12,py=-.125,pz=-.36,rx=0,ry=0,rz=0,H=LR,magOff=0,pull=0;
+const t=reloadT>0?1-reloadT/RL:-1;
+if(t>=0){const b=seg(t,0,.14)*(1-seg(t,reloadEmpty?.88:.82,1));rz-=.6*b;rx+=.38*b;px-=.06*b;py+=.07*b;pz+=.03*b;
+ if(t<.3){H=lv(LR,PD,seg(t,.1,.3));magOff=t<.12?0:.6*((t-.12)/.18)**2}
+ else if(t<.6){const s=seg(t,.3,.48),s2=clamp((t-.48)/.12);magOff=lerp(.42,.12,s)-.12*s2*s2;const p=PG(magOff+.13);H=[p[0]-.006-(1-s)*.06,p[1],p[2]];
+  if(t>.55)rx+=Math.sin((t-.55)/.05*Math.PI)*.04*(t<.6)}
+ else{const HM=[-.006,-.156,.062];
+  if(!reloadEmpty)H=lv(HM,LR,seg(t,.62,.8));
+  else{const RK=[-.002,.035,.075];if(t<.72)H=lv(HM,RK,seg(t,.6,.7));else if(t<.77){const k=seg(t,.72,.77);H=[-.002,.035,.075+.03*k];pull=.035+.012*k;rz+=.12*k;px+=.02*k}
+  else H=lv([-.002,.035,.105],LR,seg(t,.78,.92))}}}
+sprintK>0&&(px-=.03*sprintK,py-=.05*sprintK,rx-=.45*sprintK,ry+=.6*sprintK,rz+=.25*sprintK);
+gunRoot.position.set(px,py+rec*.015,pz+rec*.11);gunRoot.rotation.set(rx+rec*.55,ry+recYaw*.15,rz+recYaw*.05);
+lh.position.set(...H);magG.position.y=-magOff;magG.rotation.x=t>.12&&t<.3?(t-.12)*3:0;
+if(slideT>0)slideT-=dt;let so=0;if(slideT>0){const u=1-slideT/.07;so=.035*(u<.3?u/.3:1-(u-.3)/.7)}if(slideLock)so=Math.max(so,.035);slide.position.z=Math.max(so,pull);
+trigger.rotation.x=.3+(slideT>.04?.35:0);
+flashT-=dt;flash.visible=flashT>0;vFlash.intensity*=Math.exp(-35*dt)}
+function animSword(){let p=SI;if(swingT>0){const t=SW-swingT,K=swingSide?SW2:SW1;
+p=t<.1?lv(SI,K[0],sm(t/.1)):t<.2?lv(K[0],K[1],sm((t-.1)/.1)):t<.27?lv(K[1],K[2],sm((t-.2)/.07)):lv(K[2],SI,sm(clamp((t-.27)/.23)))}
+p=p.slice();p[3]+=.55*sprintK;p[1]-=.04*sprintK;p[0]+=.03*sprintK;
+if(spinT>0){const k=1-spinT/SPIN;p[5]+=Math.sin(k*Math.PI)*1.6;p[3]-=Math.sin(k*Math.PI)*.8}
+swordRoot.position.set(p[0],p[1],p[2]);swordRoot.rotation.set(p[3],p[4],p[5])}
+function animTrail(){const t=SW-swingT,on=weapon===1&&swingT>0&&t>.09&&t<.3;
+if(on){vScene.updateMatrixWorld();th.unshift([sword.localToWorld(new V(0,.32,0)),sword.localToWorld(new V(0,.88,0))]);if(th.length>TN)th.pop()}else if(th.length)th.pop(),th.length&&th.pop();
+for(let i=0;i<th.length;i++){const[a,b]=th[i],f=(1-i/th.length);trP.set([a.x,a.y,a.z,b.x,b.y,b.z],i*6);trC.set([f*.08,f*.1,f*.12,f*.45,f*.55,f*.6],i*6)}
+trG.setDrawRange(0,Math.max(0,(th.length-1)*6));trG.attributes.position.needsUpdate=trG.attributes.color.needsUpdate=true}
+
 // update
 function update(dt){time+=dt;const f=new V(Math.sin(yaw),0,Math.cos(yaw)),rt=new V(-Math.cos(yaw),0,Math.sin(yaw));
 spinCd-=dt;P.inv-=dt;shootT-=dt;shake=Math.max(0,shake-dt*2);vig=Math.max(0,vig-dt*1.5);
-let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0),iz=(keys.KeyW?1:0)-(keys.KeyS?1:0),wx=f.x*iz+rt.x*ix,wz=f.z*iz+rt.z*ix;const l=Math.hypot(wx,wz),spd=(keys.ShiftLeft?10:7)*(spinT>0?.6:1);
+let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0),iz=(keys.KeyW?1:0)-(keys.KeyS?1:0),wx=f.x*iz+rt.x*ix,wz=f.z*iz+rt.z*ix;const l=Math.hypot(wx,wz),run=keys.ShiftLeft&&iz>0,spd=(run?10:7)*(spinT>0?.6:1);
 if(l>0){wx=wx/l*spd;wz=wz/l*spd}if(keys.Space&&P.p.y<=.001)P.v.y=9.5;
-move(P,dt,wx,wz,spinT<SPIN*.7,.45);
-if(reloadT>0){reloadT-=dt;if(reloadT<=0){const n=Math.min(12-mag,reserve);mag+=n;reserve-=n}}
-swingT-=dt;
-if(firing&&spinT<=0&&shootT<=0&&reloadT<=0){if(weapon===1)swing(f);else if(mag>0){mag--;shoot(f,rt);if(mag===0)startReload()}else startReload()}
+const vy0=P.v.y;move(P,dt,wx,wz,spinT<SPIN*.7,.45);const air=P.p.y>.001;
+if(wasAir&&!air){landA=clamp(-vy0/14);landT=.35;S.step()}wasAir=air;
+// weapon switching (lower old weapon, raise new one)
+if(pendW>=0){drawK+=dt/.18;if(drawK>=1){drawK=1;weapon=pendW;pendW=-1}}else drawK=Math.max(0,drawK-dt/.28);
+if(reloadT>0){const t0=1-reloadT/RL;reloadT-=dt;const t1=reloadT>0?1-reloadT/RL:1,at=x=>t0<x&&t1>=x;
+if(at(.12))S.click();if(at(.585)){S.clack();recV-=1.5}if(reloadEmpty&&at(.72))S.click();if(reloadEmpty&&at(.77)){S.clack();slideLock=false;recV+=3}
+if(reloadT<=0){const n=Math.min(12-mag,reserve);mag+=n;reserve-=n;slideLock=false}}
+if(autoRl>0&&(autoRl-=dt)<=0)startReload();
+if(swingT>0){swingT-=dt;if(!swingHit&&SW-swingT>=.15){swingHit=true;swingHitDo(f)}}
+const hsp=Math.hypot(P.v.x,P.v.z);
+sprintK+=((run&&hsp>5&&!firing&&reloadT<=0&&swingT<=0&&!air?1:0)-sprintK)*Math.min(1,10*dt);
+if(firing&&spinT<=0&&drawK<=0&&pendW<0&&sprintK<.35){
+ if(weapon===1){if(swingT<=.08){swingT=SW;swingSide^=1;swingHit=false;S.whoosh()}}
+ else if(shootT<=0&&reloadT<=0){if(mag>0){mag--;shoot();if(mag===0){slideLock=true;autoRl=.35}}else{shootT=.3;S.empty();startReload()}}}
 mf.intensity*=Math.exp(-30*dt);
 // spin
-const o=P.o;let ang=0;
-if(spinT>0){spinT-=dt;const k=1-Math.max(0,spinT)/SPIN;ang=k*TAU*2;ring.position.set(P.p.x,P.p.y+.8,P.p.z);ring.rotation.z=ang;ring.material.opacity=.45*(1-k);ring.scale.setScalar(.6+k*.5);
+let spinK=0;
+if(spinT>0){spinT-=dt;const k=1-Math.max(0,spinT)/SPIN;spinK=Math.sin(k*Math.PI);const ang=k*TAU*2;ring.position.set(P.p.x,P.p.y+.8,P.p.z);ring.rotation.z=ang;ring.material.opacity=.45*(1-k);ring.scale.setScalar(.6+k*.5);
 blade.position.set(P.p.x,P.p.y+1.1,P.p.z);blade.rotation.y=-ang*1.5;if(spinT<=0)ring.visible=blade.visible=false;
 for(const z of zs){if(z.dead||z.rise>0||z.spin===spinId)continue;const dx=z.p.x-P.p.x,dz=z.p.z-P.p.z,d=Math.hypot(dx,dz)||1;
 if(d<4.6+z.r){z.spin=spinId;z.v.set(dx/d*18/z.s,8,dz/d*18/z.s);z.stun=1.2;z.tw.set(R()*10-5,0,R()*10-5);hurt(z,60,new V(dx/d,0,dz/d),false)}}}
-o.g.position.copy(P.p);o.g.rotation.y=yaw+ang;
-const spd2=Math.hypot(P.v.x,P.v.z);P.ph+=spd2*dt*1.3;const air=P.p.y>.05;
-o.legL.rotation.x=air?.5:Math.sin(P.ph)*.9*Math.min(1,spd2/5);o.legR.rotation.x=-o.legL.rotation.x;
-if(spinT>0){o.armL.rotation.set(0,0,1.5);o.armR.rotation.set(0,0,-1.5)}else if(weapon===1){const k=swingT>0?1-swingT/.3:1;o.armL.rotation.set(-.3,0,-.2);o.armR.rotation.set(swingT>0?-2.4+k*2.3:-1.1,0,0)}
-else{o.armL.rotation.set(-1.4,0,-.25);o.armR.rotation.set(reloadT>0?-.7:-1.5,0,0)}
-P.gun.visible=weapon===0;P.sword.visible=weapon===1;
 // zombies
 const act=zs.filter(z=>!z.dead&&z.rise<=0);
 for(let i=0;i<act.length;i++){const a=act[i];for(let j=i+1;j<act.length;j++){const b=act[j],dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,m=a.r+b.r,d2=dx*dx+dz*dz;
@@ -143,17 +283,19 @@ if(z.dead){z.dt+=dt;move(z,dt,0,0,false,z.r);if(z.dt>5){scene.remove(g);z.mats.f
 else{z.stun-=dt;z.cd-=dt;z.atk-=dt;const dx=P.p.x-z.p.x,dz=P.p.z-z.p.z,d=Math.hypot(dx,dz)||1,sw=Math.sin(time*1.7+z.ph)*.35,ctrl=z.stun<=0;
 move(z,dt,(dx/d-dz/d*sw)*z.sp,(dz/d+dx/d*sw)*z.sp,ctrl,z.r);
 if(ctrl){let da=Math.atan2(dx,dz)-z.yaw;da=Math.atan2(Math.sin(da),Math.cos(da));z.yaw+=da*Math.min(1,8*dt)}
-if(ctrl&&d<z.r+1&&z.cd<=0&&P.alive&&Math.abs(P.p.y-z.p.y)<1.3){z.cd=1;z.atk=.4;if(P.inv<=0){P.hp-=z.dmg;P.v.x+=dx/d*6;P.v.z+=dz/d*6;P.v.y=Math.max(P.v.y,2.5);vig=1;shake=Math.max(shake,.25);sfx(90,.2,'sawtooth',.1)}}}
+if(ctrl&&d<z.r+1&&z.cd<=0&&P.alive&&Math.abs(P.p.y-z.p.y)<1.3){z.cd=1;z.atk=.4;if(P.inv<=0){P.hp-=z.dmg;P.v.x+=dx/d*6;P.v.z+=dz/d*6;P.v.y=Math.max(P.v.y,2.5);vig=1;shake=Math.max(shake,.25);hurtRoll=(R()<.5?-1:1)*.09;sfx(90,.2,'sawtooth',.1)}}}
 z.flash-=dt;const fl=Math.max(0,z.flash)/.12*.6;z.mats.forEach(m=>m.emissive.setRGB(fl,fl*.8,fl*.8));
 g.position.set(z.p.x,z.p.y-(z.dead?Math.max(0,z.dt-3.5)*.8:0),z.p.z);g.rotation.y=z.yaw;
 if(z.p.y>.05){g.rotation.x+=z.tw.x*dt;g.rotation.z+=z.tw.z*dt}
-else{const w=r=>((r+Math.PI)%TAU+TAU)%TAU-Math.PI;g.rotation.x=w(g.rotation.x);g.rotation.z=w(g.rotation.z);g.rotation.x+=((z.dead?-1.5:0)-g.rotation.x)*Math.min(1,10*dt);g.rotation.z*=Math.exp(-10*dt)}
+else{const w=r=>((r+Math.PI)%TAU+TAU)%TAU-Math.PI;g.rotation.x=w(g.rotation.x);g.rotation.z=w(g.rotation.z);g.rotation.x+=((z.dead?-1.5:-Math.max(0,z.flash)*3)-g.rotation.x)*Math.min(1,10*dt);g.rotation.z*=Math.exp(-10*dt)}
 const zo=z.o,sp=Math.hypot(z.v.x,z.v.z);z.ph+=sp*dt*2.2;const w=Math.min(1,sp/2);zo.legL.rotation.x=Math.sin(z.ph)*.8*w;zo.legR.rotation.x=-zo.legL.rotation.x;
 if(!z.dead){zo.armL.rotation.x=zo.armR.rotation.x=-1.4-Math.max(0,z.atk)*2+Math.sin(z.ph*.5)*.12;zo.head.rotation.z=Math.sin(z.ph*.5)*.2}else{zo.armL.rotation.x=-.4;zo.armR.rotation.x=.6}}
 // fx
 for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.l-=dt;q.v.y-=20*dt;q.m.position.addScaledVector(q.v,dt);if(q.m.position.y<.05){q.m.position.y=.05;q.v.y*=-.3;q.v.x*=.6;q.v.z*=.6}
-q.m.scale.setScalar(Math.max(.01,Math.min(1,q.l)));if(q.l<=0){scene.remove(q.m);parts.splice(i,1)}}
+q.m.scale.setScalar(q.s*Math.max(.01,Math.min(1,q.l)));if(q.l<=0){scene.remove(q.m);parts.splice(i,1)}}
 for(let i=tracers.length-1;i>=0;i--){if((tracers[i].l-=dt)<=0){scene.remove(tracers[i].m);tracers.splice(i,1)}}
+for(let i=shells.length-1;i>=0;i--){const s=shells[i];s.l-=dt;s.v.y-=9*dt;s.m.position.addScaledVector(s.v,dt);s.m.rotation.x+=s.a.x*dt;s.m.rotation.y+=s.a.y*dt;s.m.rotation.z+=s.a.z*dt;
+if(s.l<=0){vScene.remove(s.m);shells.splice(i,1);if(R()<.6)S.shell()}}
 for(let i=cs.length-1;i>=0;i--){const c=cs[i],p=c.m.position;c.l-=dt;c.v.y-=G*dt;const dx=P.p.x-p.x,dy=P.p.y+1-p.y,dz=P.p.z-p.z,d=Math.hypot(dx,dy,dz)||1;
 if(d<3.5&&c.l<24.4){p.x+=dx/d*12*dt;p.y+=dy/d*12*dt;p.z+=dz/d*12*dt}else{p.addScaledVector(c.v,dt);if(p.y<.3){p.y=.3;c.v.y*=-.4;c.v.x*=.7;c.v.z*=.7}}
 c.m.rotation.y+=dt*5;if(d<.9){coins+=c.val;sfx(1200,.08,'sine',.04,1800);scene.remove(c.m);cs.splice(i,1)}else if(c.l<=0){scene.remove(c.m);cs.splice(i,1)}}
@@ -161,19 +303,35 @@ c.m.rotation.y+=dt*5;if(d<.9){coins+=c.val;sfx(1200,.08,'sine',.04,1800);scene.r
 const alive=zs.filter(z=>!z.dead).length;
 if(toSpawn>0){spawnT-=dt;if(spawnT<=0&&alive<40){spawnZ();toSpawn--;spawnT=Math.max(.25,1.1-wave*.06)}}
 else if(alive===0){breakT-=dt;if(breakT<=0)nextWave()}
+// ---- body motion: bob, sway, recoil, landing ----
+const bob=air?0:Math.min(1,hsp/7);stepPh+=hsp*dt*1.15*(air?0:1);
+if(!air&&hsp>1&&Math.floor(stepPh/Math.PI)!==lastStep){lastStep=Math.floor(stepPh/Math.PI);S.step()}
+swayX+=(clamp(-mdx*.0012,-.07,.07)-swayX)*Math.min(1,8*dt);swayY+=(clamp(-mdy*.0012,-.07,.07)-swayY)*Math.min(1,8*dt);mdx=mdy=0;
+recV+=(-280*rec-24*recV)*dt;rec+=recV*dt;recYaw*=Math.exp(-12*dt);camKick*=Math.exp(-9*dt);spread*=Math.exp(-6*dt);
+airK+=((air?1:0)-airK)*Math.min(1,8*dt);landT=Math.max(0,landT-dt);const land=landT>0?Math.sin(Math.PI*(1-landT/.35))*landA:0;
+const br=Math.sin(time*1.8),bxs=Math.sin(stepPh)*bob,bys=-Math.abs(Math.cos(stepPh))*bob,bm=1+sprintK*1.2;
+VM.position.set(bxs*.012*bm+swayX*.25-spinK*.12,bys*.012*bm+br*.0025-land*.035-drawK*.35-clamp(P.v.y*.002,-.03,.03)*airK,0);
+VM.rotation.set(swayY*.8+br*.004+land*.06-drawK*.8,swayX*.8+bxs*.012,bxs*.02*bm+spinK*.5);
+gunRoot.visible=weapon===0;swordRoot.visible=weapon===1;
+if(weapon===0)animGun(dt);else{animSword();flash.visible=false}
+animTrail();
 // camera
-const tg2=new V(P.p.x,P.p.y+1.6,P.p.z),cp=Math.cos(pitch),D=6.5;
-cam.position.set(tg2.x-f.x*D*cp+rt.x*1.1+(R()-.5)*shake,Math.max(.5,tg2.y+D*Math.sin(pitch)+.3+(R()-.5)*shake),tg2.z-f.z*D*cp+rt.z*1.1+(R()-.5)*shake);
-cam.lookAt(tg2.x+rt.x*1.1,tg2.y,tg2.z+rt.z*1.1);
+roll+=(-ix*.022-roll)*Math.min(1,6*dt);hurtRoll*=Math.exp(-6*dt);
+cam.position.set(P.p.x+rt.x*Math.cos(stepPh)*.025*bob,P.p.y+EYE+Math.sin(stepPh*2)*.035*bob-land*.2,P.p.z+rt.z*Math.cos(stepPh)*.025*bob);
+cam.rotation.set(pitch+camKick+(R()-.5)*shake*.05,yaw+Math.PI+(R()-.5)*shake*.05,roll+hurtRoll+Math.sin(stepPh)*.004*bob+spinK*.08);
+const fv=75+spinK*14+sprintK*6;if(Math.abs(cam.fov-fv)>.01){cam.fov+=(fv-cam.fov)*Math.min(1,10*dt);cam.updateProjectionMatrix()}
 moon.position.set(P.p.x+20,40,P.p.z+10);moon.target.position.copy(P.p);
+// HUD
 $('hpi').style.width=Math.max(0,P.hp)+'%';$('spi').style.width=Math.min(100,(1-spinCd/3)*100)+'%';$('vig').style.opacity=vig;
 $('wave').innerHTML='WAVE '+wave+'<br><small>Zombies left: '+(alive+toSpawn)+'</small>';$('score').textContent='Score '+score;
 $('ammo').innerHTML=(weapon?'SWORD <small>no reload</small>':reloadT>0?'RELOADING...':mag+reserve===0?'NO AMMO':mag+' <small>/ '+reserve+'</small>')+'<br><small style="color:#fd3">&#9679; '+coins+'</small>';
 $('shop').innerHTML='1 Pistol &nbsp;2 Sword &nbsp;R Reload<br>B +36 ammo ('+price[0]()+' coins)<br>H +35 HP ('+price[1]()+')<br>U Sword +15 dmg ('+price[2]()+')';
+const xh=$('xh');xh.style.setProperty('--g',(weapon?4:5+spread*4+hsp*.7+airK*10)+'px');xh.style.opacity=sprintK>.5||drawK>.5?0:weapon?.5:.9;
+hmT-=dt;$('hm').style.opacity=Math.max(0,hmT/.25);
 if(P.hp<=0&&P.alive)die()}
 let last=performance.now();
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
 if(state==='play')update(dt);else if(state==='menu'){time+=dt;cam.position.set(Math.cos(time*.2)*30,12,Math.sin(time*.2)*30);cam.lookAt(0,2,0)}
-renderer.render(scene,cam)})(last);
+renderer.clear();renderer.render(scene,cam);if(state!=='menu'){renderer.clearDepth();renderer.render(vScene,vCam)}})(last);
 }
 </script></body></html>
