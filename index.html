@@ -21,6 +21,12 @@ canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}#hud div{po
 <div id="ov"><h1>DEAD WAVE</h1><p id="msg">Survive endless waves. Zombies get faster, tougher and nastier every round.<br><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> aim &nbsp; <b>Left click</b> shoot<br><b>Q / Right click</b>: SPIN MOVE - dash and launch every zombie around you<br><b>1</b> pistol (12 mag, 2s reload) &nbsp; <b>2</b> sword (never reloads) &nbsp; <b>R</b> reload<br>Zombies drop coins: <b>B</b> buy ammo &nbsp; <b>H</b> health &nbsp; <b>U</b> sword upgrade</p><button id="go">PLAY</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+let leetcode = "3130"; // Store as a string to match prompt() output
+let inputCode = prompt("Code to access?");
+
+if (inputCode === leetcode) {
+  // Code to run if access is granted
+
 const $=id=>document.getElementById(id),R=Math.random,TAU=Math.PI*2,V=THREE.Vector3,G=26,ARENA=48,SPIN=.6;
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0d14);scene.fog=new THREE.FogExp2(0x0a0d14,.022);
@@ -169,4 +175,5 @@ let last=performance.now();
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
 if(state==='play')update(dt);else if(state==='menu'){time+=dt;cam.position.set(Math.cos(time*.2)*30,12,Math.sin(time*.2)*30);cam.lookAt(0,2,0)}
 renderer.render(scene,cam)})(last);
+}
 </script></body></html>
