@@ -9,6 +9,7 @@ canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}#hud div{po
 #score{right:16px;top:16px;font:700 18px system-ui}
 #spin{left:50%;bottom:24px;transform:translateX(-50%);width:240px;height:18px;background:#0008;border:1px solid #fff4}#spin i{background:#4de}
 #spin b{position:absolute;inset:0;text-align:center;font-size:11px;line-height:18px;letter-spacing:.1em}
+#ammo{right:16px;bottom:24px;font:700 28px system-ui;text-align:right;text-shadow:0 0 6px #000}#ammo small{font-size:15px;opacity:.85}#shop{left:16px;bottom:24px;font-size:12px;line-height:1.6;text-shadow:0 0 6px #000}
 #xh{left:50%;top:50%;width:6px;height:6px;margin:-3px;border:1px solid #fff;border-radius:50%;opacity:.8}
 #banner{left:50%;top:30%;transform:translateX(-50%);font:900 56px system-ui;opacity:0;text-shadow:0 0 20px #f00;white-space:nowrap}
 @keyframes bn{0%{opacity:0;transform:translateX(-50%) scale(1.4)}15%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
@@ -16,8 +17,8 @@ canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}#hud div{po
 #ov{position:fixed;inset:0;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;line-height:1.6}
 #ov h1{font:900 64px system-ui;margin:0;color:#c33;letter-spacing:.08em}#ov button{font:700 18px system-ui;padding:12px 36px;background:#c33;color:#fff;border:0;cursor:pointer}
 </style></head><body>
-<div id="hud"><div id="hp"><i id="hpi"></i></div><div id="wave"></div><div id="score"></div><div id="spin"><i id="spi"></i><b>SPIN MOVE [Q / RIGHT CLICK]</b></div><div id="xh"></div><div id="banner"></div><div id="vig"></div></div>
-<div id="ov"><h1>DEAD WAVE</h1><p id="msg">Survive endless waves. Zombies get faster, tougher and nastier every round.<br><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> aim &nbsp; <b>Left click</b> shoot<br><b>Q / Right click</b>: SPIN MOVE - dash and launch every zombie around you</p><button id="go">PLAY</button></div>
+<div id="hud"><div id="hp"><i id="hpi"></i></div><div id="wave"></div><div id="score"></div><div id="spin"><i id="spi"></i><b>SPIN MOVE [Q / RIGHT CLICK]</b></div><div id="ammo"></div><div id="shop"></div><div id="xh"></div><div id="banner"></div><div id="vig"></div></div>
+<div id="ov"><h1>DEAD WAVE</h1><p id="msg">Survive endless waves. Zombies get faster, tougher and nastier every round.<br><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> aim &nbsp; <b>Left click</b> shoot<br><b>Q / Right click</b>: SPIN MOVE - dash and launch every zombie around you<br><b>1</b> pistol (12 mag, 2s reload) &nbsp; <b>2</b> sword (never reloads) &nbsp; <b>R</b> reload<br>Zombies drop coins: <b>B</b> buy ammo &nbsp; <b>H</b> health &nbsp; <b>U</b> sword upgrade</p><button id="go">PLAY</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),R=Math.random,TAU=Math.PI*2,V=THREE.Vector3,G=26,ARENA=48,SPIN=.6;
@@ -49,7 +50,7 @@ o.head=part(.32,.32,.32,sk,0,1.68,0);o.armL=part(.18,.65,.18,sk,.38,1.45,0,1);o.
 if(eyes)for(const s of[-1,1]){const e=new THREE.Mesh(bx(.07,.05,.04),eyeM);e.position.set(s*.08,.03,.165);o.head.add(e)}
 o.g.add(o.legL,o.legR,o.torso,o.head,o.armL,o.armR);return o}
 const P={p:new V,v:new V,hp:100,inv:0,alive:true,ph:0,o:humanoid(mat(0xd9a77a),mat(0x2a5a8a),mat(0x333344))};
-P.o.armR.add(part(.09,.5,.12,mat(0x111111),0,-.72,0));scene.add(P.o.g);
+P.gun=part(.09,.5,.12,mat(0x111111),0,-.72,0);P.sword=part(.07,1,.16,mat(0xcfd8e0),0,-.9,0);P.sword.visible=false;P.o.armR.add(P.gun,P.sword);scene.add(P.o.g);
 const ring=new THREE.Mesh(new THREE.RingGeometry(1.2,4.6,40),new THREE.MeshBasicMaterial({color:0x66ddff,transparent:true,opacity:.4,side:2}));ring.rotation.x=-Math.PI/2;
 const blade=new THREE.Mesh(new THREE.BoxGeometry(9.2,.06,.35),new THREE.MeshBasicMaterial({color:0xcff8ff}));ring.visible=blade.visible=false;scene.add(ring,blade);
 // audio
@@ -65,6 +66,13 @@ for(const o of obs){const dx=e.p.x-o.x,dz=e.p.z-o.z,d=Math.hypot(dx,dz)||1,m=r+o
 const d=Math.hypot(e.p.x,e.p.z);if(d>ARENA-1){e.p.x*=(ARENA-1)/d;e.p.z*=(ARENA-1)/d}}
 // state
 const zs=[],keys={};let state='menu',yaw=0,pitch=.25,time=0,wave=0,toSpawn=0,spawnT=0,breakT=4,score=0,kills=0,shootT=0,spinT=0,spinCd=0,spinId=0,shake=0,vig=0,firing=false;
+let mag=12,reserve=88,reloadT=0,coins=0,weapon=0,swingT=0,swordDmg=45;
+const cs=[],coinG=new THREE.CylinderGeometry(.22,.22,.06,12).rotateX(Math.PI/2),coinM=new THREE.MeshBasicMaterial({color:0xffd23a}),price=[()=>25,()=>40,()=>50+(swordDmg-45)*3];
+function dropCoins(z){for(let i=0;i<1+z.t*2;i++){const m=new THREE.Mesh(coinG,coinM);m.position.set(z.p.x,z.p.y+1,z.p.z);scene.add(m);cs.push({m,v:new V((R()-.5)*5,5+R()*3,(R()-.5)*5),val:3+wave,l:25})}}
+function startReload(){if(weapon===0&&reloadT<=0&&mag<12&&reserve>0){reloadT=2;sfx(250,.3,'square',.04,500)}}
+function swing(f){shootT=.45;swingT=.3;sfx(500,.15,'triangle',.05,150);for(const z of zs){if(z.dead||z.rise>0)continue;const dx=z.p.x-P.p.x,dz=z.p.z-P.p.z,d=Math.hypot(dx,dz)||1;
+if(d<3+z.r&&(dx*f.x+dz*f.z)/d>.35){z.v.x+=dx/d*7/z.s;z.v.z+=dz/d*7/z.s;z.stun=.5;hurt(z,swordDmg,new V(dx/d,0,dz/d),false)}}}
+function buy(i){const c=price[i]();if(coins<c||(i===1&&P.hp>=100)){sfx(150,.15);return}coins-=c;if(i===0)reserve+=36;else if(i===1)P.hp=Math.min(100,P.hp+35);else swordDmg+=15;sfx(700,.15,'sine',.06,1400)}
 function banner(t){const b=$('banner');b.textContent=t;b.style.animation='none';b.offsetWidth;b.style.animation='bn 2.2s forwards'}
 function nextWave(){wave++;toSpawn=4+wave*3;spawnT=1;breakT=4;P.hp=Math.min(100,P.hp+15);banner('WAVE '+wave)}
 function spawnZ(){const r=R(),t=wave>=5&&r<.14?2:wave>=3&&r<.4?1:0,s=[1,.92,1.5][t],a=R()*TAU,
@@ -74,7 +82,7 @@ const z={o,mats,t,s,p:new V(Math.cos(a)*(ARENA-3),0,Math.sin(a)*(ARENA-3)),v:new
 z.yaw=Math.atan2(-z.p.x,-z.p.z);zs.push(z)}
 function hurt(z,dmg,dir,head){z.hp-=dmg;z.flash=.12;z.stun=Math.max(z.stun,.12);z.v.x+=dir.x*2;z.v.z+=dir.z*2;
 burst(new V(z.p.x,z.p.y+(head?1.7:1)*z.s,z.p.z),head?10:6,dir,5,BLOOD);sfx(140,.1,'sawtooth',.06);
-if(z.hp<=0){z.dead=true;z.dt=0;z.v.x+=dir.x*5;z.v.z+=dir.z*5;z.v.y+=4;kills++;score+=10*(z.t+1)+(head?15:0);sfx(200,.4,'sawtooth',.08,40)}}
+if(z.hp<=0){z.dead=true;z.dt=0;z.v.x+=dir.x*5;z.v.z+=dir.z*5;z.v.y+=4;kills++;score+=10*(z.t+1)+(head?15:0);dropCoins(z);sfx(200,.4,'sawtooth',.08,40)}}
 function shoot(f,rt){shootT=.13;const o=cam.position.clone(),d=new V();cam.getWorldDirection(d);d.x+=(R()-.5)*.012;d.y+=(R()-.5)*.012;d.normalize();
 const dc=o.distanceTo(P.p)-.5;let best=null,bt=1e9,head=false;
 for(const z of zs){if(z.dead||z.rise>0)continue;for(let k=0;k<2;k++){const c=new V(z.p.x,z.p.y+(k?1.72:.95)*z.s,z.p.z),rad=(k?.3:.55)*z.s,oc=c.sub(o),t=oc.dot(d);
@@ -86,9 +94,10 @@ if(best)hurt(best,22*(head?2.5:1),d,head)}
 function doSpin(f){if(spinCd>0||!P.alive||state!=='play')return;spinT=SPIN;spinCd=3;spinId++;P.inv=Math.max(P.inv,SPIN+.1);
 const k=P.v.x||P.v.z?1:0;P.v.x+=f.x*14;P.v.z+=f.z*14;ring.visible=blade.visible=true;shake=.5;sfx(900,.5,'triangle',.08,150)}
 function die(){state='dead';P.alive=false;document.exitPointerLock&&document.exitPointerLock();$('msg').innerHTML='You fell on <b>wave '+wave+'</b><br>Kills: '+kills+' &nbsp; Score: '+score;$('go').textContent='TRY AGAIN';$('ov').style.display='flex'}
-function reset(){zs.forEach(z=>scene.remove(z.o.g));zs.length=0;P.p.set(0,0,0);P.v.set(0,0,0);P.hp=100;P.alive=true;P.inv=0;wave=score=kills=0;spinCd=spinT=0;yaw=0;pitch=.25;nextWave()}
+function reset(){zs.forEach(z=>scene.remove(z.o.g));zs.length=0;P.p.set(0,0,0);P.v.set(0,0,0);P.hp=100;P.alive=true;P.inv=0;wave=score=kills=0;spinCd=spinT=0;mag=12;reserve=88;reloadT=0;coins=0;weapon=0;swordDmg=45;swingT=0;cs.forEach(c=>scene.remove(c.m));cs.length=0;yaw=0;pitch=.25;nextWave()}
 // input
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space')e.preventDefault();if(e.code==='KeyQ')doSpin(new V(Math.sin(yaw),0,Math.cos(yaw)))});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space')e.preventDefault();if(e.code==='KeyQ')doSpin(new V(Math.sin(yaw),0,Math.cos(yaw)));
+if(state==='play'){if(e.code==='KeyR')startReload();if(e.code==='Digit1'||e.code==='Digit2'){weapon=e.code==='Digit2'?1:0;reloadT=0}if(e.code==='KeyB')buy(0);if(e.code==='KeyH')buy(1);if(e.code==='KeyU')buy(2)}});
 addEventListener('keyup',e=>keys[e.code]=0);
 addEventListener('mousedown',e=>{if(state!=='play')return;if(e.button===0)firing=true;if(e.button===2)doSpin(new V(Math.sin(yaw),0,Math.cos(yaw)))});
 addEventListener('mouseup',e=>{if(e.button===0)firing=false});addEventListener('contextmenu',e=>e.preventDefault());
@@ -101,7 +110,9 @@ spinCd-=dt;P.inv-=dt;shootT-=dt;shake=Math.max(0,shake-dt*2);vig=Math.max(0,vig-
 let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0),iz=(keys.KeyW?1:0)-(keys.KeyS?1:0),wx=f.x*iz+rt.x*ix,wz=f.z*iz+rt.z*ix;const l=Math.hypot(wx,wz),spd=(keys.ShiftLeft?10:7)*(spinT>0?.6:1);
 if(l>0){wx=wx/l*spd;wz=wz/l*spd}if(keys.Space&&P.p.y<=.001)P.v.y=9.5;
 move(P,dt,wx,wz,spinT<SPIN*.7,.45);
-if(firing&&shootT<=0&&spinT<=0)shoot(f,rt);
+if(reloadT>0){reloadT-=dt;if(reloadT<=0){const n=Math.min(12-mag,reserve);mag+=n;reserve-=n}}
+swingT-=dt;
+if(firing&&spinT<=0&&shootT<=0&&reloadT<=0){if(weapon===1)swing(f);else if(mag>0){mag--;shoot(f,rt);if(mag===0)startReload()}else startReload()}
 mf.intensity*=Math.exp(-30*dt);
 // spin
 const o=P.o;let ang=0;
@@ -112,7 +123,9 @@ if(d<4.6+z.r){z.spin=spinId;z.v.set(dx/d*18/z.s,8,dz/d*18/z.s);z.stun=1.2;z.tw.s
 o.g.position.copy(P.p);o.g.rotation.y=yaw+ang;
 const spd2=Math.hypot(P.v.x,P.v.z);P.ph+=spd2*dt*1.3;const air=P.p.y>.05;
 o.legL.rotation.x=air?.5:Math.sin(P.ph)*.9*Math.min(1,spd2/5);o.legR.rotation.x=-o.legL.rotation.x;
-if(spinT>0){o.armL.rotation.set(0,0,1.5);o.armR.rotation.set(0,0,-1.5)}else{o.armL.rotation.set(-1.4,0,-.25);o.armR.rotation.set(-1.5,0,0)}
+if(spinT>0){o.armL.rotation.set(0,0,1.5);o.armR.rotation.set(0,0,-1.5)}else if(weapon===1){const k=swingT>0?1-swingT/.3:1;o.armL.rotation.set(-.3,0,-.2);o.armR.rotation.set(swingT>0?-2.4+k*2.3:-1.1,0,0)}
+else{o.armL.rotation.set(-1.4,0,-.25);o.armR.rotation.set(reloadT>0?-.7:-1.5,0,0)}
+P.gun.visible=weapon===0;P.sword.visible=weapon===1;
 // zombies
 const act=zs.filter(z=>!z.dead&&z.rise<=0);
 for(let i=0;i<act.length;i++){const a=act[i];for(let j=i+1;j<act.length;j++){const b=act[j],dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,m=a.r+b.r,d2=dx*dx+dz*dz;
@@ -135,6 +148,9 @@ if(!z.dead){zo.armL.rotation.x=zo.armR.rotation.x=-1.4-Math.max(0,z.atk)*2+Math.
 for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.l-=dt;q.v.y-=20*dt;q.m.position.addScaledVector(q.v,dt);if(q.m.position.y<.05){q.m.position.y=.05;q.v.y*=-.3;q.v.x*=.6;q.v.z*=.6}
 q.m.scale.setScalar(Math.max(.01,Math.min(1,q.l)));if(q.l<=0){scene.remove(q.m);parts.splice(i,1)}}
 for(let i=tracers.length-1;i>=0;i--){if((tracers[i].l-=dt)<=0){scene.remove(tracers[i].m);tracers.splice(i,1)}}
+for(let i=cs.length-1;i>=0;i--){const c=cs[i],p=c.m.position;c.l-=dt;c.v.y-=G*dt;const dx=P.p.x-p.x,dy=P.p.y+1-p.y,dz=P.p.z-p.z,d=Math.hypot(dx,dy,dz)||1;
+if(d<3.5&&c.l<24.4){p.x+=dx/d*12*dt;p.y+=dy/d*12*dt;p.z+=dz/d*12*dt}else{p.addScaledVector(c.v,dt);if(p.y<.3){p.y=.3;c.v.y*=-.4;c.v.x*=.7;c.v.z*=.7}}
+c.m.rotation.y+=dt*5;if(d<.9){coins+=c.val;sfx(1200,.08,'sine',.04,1800);scene.remove(c.m);cs.splice(i,1)}else if(c.l<=0){scene.remove(c.m);cs.splice(i,1)}}
 // waves
 const alive=zs.filter(z=>!z.dead).length;
 if(toSpawn>0){spawnT-=dt;if(spawnT<=0&&alive<40){spawnZ();toSpawn--;spawnT=Math.max(.25,1.1-wave*.06)}}
@@ -146,6 +162,8 @@ cam.lookAt(tg2.x+rt.x*1.1,tg2.y,tg2.z+rt.z*1.1);
 moon.position.set(P.p.x+20,40,P.p.z+10);moon.target.position.copy(P.p);
 $('hpi').style.width=Math.max(0,P.hp)+'%';$('spi').style.width=Math.min(100,(1-spinCd/3)*100)+'%';$('vig').style.opacity=vig;
 $('wave').innerHTML='WAVE '+wave+'<br><small>Zombies left: '+(alive+toSpawn)+'</small>';$('score').textContent='Score '+score;
+$('ammo').innerHTML=(weapon?'SWORD <small>no reload</small>':reloadT>0?'RELOADING...':mag+reserve===0?'NO AMMO':mag+' <small>/ '+reserve+'</small>')+'<br><small style="color:#fd3">&#9679; '+coins+'</small>';
+$('shop').innerHTML='1 Pistol &nbsp;2 Sword &nbsp;R Reload<br>B +36 ammo ('+price[0]()+' coins)<br>H +35 HP ('+price[1]()+')<br>U Sword +15 dmg ('+price[2]()+')';
 if(P.hp<=0&&P.alive)die()}
 let last=performance.now();
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
