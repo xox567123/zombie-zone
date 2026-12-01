@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DEAD WAVE - FPS Zombie Survival</title>
 <style>
+body:not(.ok) #hud,body:not(.ok) #ov{display:none}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#05070a;color:#eee;font:14px system-ui,sans-serif}
 canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}#hud div{position:fixed}
 #hp{left:16px;top:16px;width:220px;height:16px;background:#0008;border:1px solid #fff4}#hp i,#spin i{display:block;height:100%;background:#d33;width:100%}
@@ -34,6 +35,7 @@ let leetcode = "3130"; // Store as a string to match prompt() output
 let inputCode = prompt("Code to access?");
 
 if (inputCode === leetcode) {
+document.body.classList.add('ok');
   // Code to run if access is granted
 
 const $=id=>document.getElementById(id),R=Math.random,TAU=Math.PI*2,V=THREE.Vector3,G=26,ARENA=48,SPIN=.6,EYE=1.62,RL=2,SW=.5;
