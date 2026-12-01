@@ -34,9 +34,9 @@ canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}#hud div{po
 #ov{position:fixed;inset:0;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;line-height:1.6}
 #ov h1{font:900 64px system-ui;margin:0;color:#c33;letter-spacing:.08em}#ov button{font:700 18px system-ui;padding:12px 36px;background:#c33;color:#fff;border:0;cursor:pointer}
 </style></head><body>
-<div id="hud"><div id="hp"><i id="hpi"></i></div><div id="sess"></div><div id="wave"></div><div id="score"></div><div id="spin"><i id="spi"></i><b>SPIN MOVE [Q / RIGHT CLICK]</b></div><div id="ammo"></div><div id="shop"></div><div id="xh"><i></i><i></i><i></i><i></i><i></i></div><div id="hm"></div><div id="banner"></div><div id="vig"></div></div>
+<div id="hud"><div id="hp"><i id="hpi"></i></div><div id="sess"></div><div id="wave"></div><div id="score"></div><div id="spin"><i id="spi"></i><b>SPIN MOVE [E]</b></div><div id="ammo"></div><div id="shop"></div><div id="xh"><i></i><i></i><i></i><i></i><i></i></div><div id="hm"></div><div id="banner"></div><div id="vig"></div></div>
 <div id="lock"><div class="box"><h2>DEAD WAVE</h2><p>Enter access code</p><input id="code" type="password" inputmode="numeric" autocomplete="off" spellcheck="false"><button id="unlock">UNLOCK</button><p id="lockmsg"></p></div></div>
-<div id="ov"><h1>DEAD WAVE</h1><p id="msg">First-person zombie survival. Zombies get faster, tougher and nastier every round.<br><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> look &nbsp; <b>Left click</b> shoot / slash<br><b>Q / Right click</b>: SPIN MOVE - dash and launch every zombie around you<br><b>1</b> pistol &nbsp; <b>2</b> sword &nbsp; <b>3</b> assault rifle (full auto) &nbsp; <b>4</b> pump shotgun &nbsp; <b>5</b> combat knife &nbsp; (or mouse wheel)<br><b>R</b> reload<br>Zombies drop coins: <b>B</b> ammo for current gun &nbsp; <b>H</b> health &nbsp; <b>U</b> melee upgrade</p><button id="go">PLAY</button></div>
+<div id="ov"><h1>DEAD WAVE</h1><p id="msg">First-person zombie survival. Zombies get faster, tougher and nastier every round.<br><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> look &nbsp; <b>Left click</b> shoot / slash<br><b>Right click</b> (hold): aim down sights &nbsp; <b>E</b>: SPIN MOVE - dash and launch every zombie around you<br><b>1</b> pistol &nbsp; <b>2</b> sword &nbsp; <b>3</b> assault rifle (full auto) &nbsp; <b>4</b> pump shotgun &nbsp; <b>5</b> combat knife &nbsp; (or mouse wheel)<br><b>R</b> reload<br>Zombies drop coins: <b>B</b> ammo for current gun &nbsp; <b>H</b> health &nbsp; <b>U</b> melee upgrade</p><button id="go">PLAY</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // ===== ACCESS LOCK: the code itself is not stored here, only a scrambled fingerprint of it =====
@@ -151,7 +151,7 @@ const lh=new THREE.Group();gun.add(lh);
 mk(B(.022,.078,.066),M.glove,lh,0,0,0);mk(B(.062,.058,.022),M.glove,lh,.028,-.006,-.047);mk(B(.006,.05,.012),M.knuckle,lh,.06,-.006,-.047);
 mk(B(.016,.016,.062),M.glove,lh,.005,.042,-.05);forearm(lh,-.01,-.03,.03,-.5,-.5,1,.55);
 GUNS[0]={name:'PISTOL',root,lh,magG,muzzle,ejp,trigger,flash:mkFlash(gun,0,.002,-.2),kind:'mag',mag:12,res0:88,rate:.16,auto:true,dmg:22,pel:1,spr:.004,rl:2,
- rest:[.12,-.125,-.36],tilt:[-.6,.38,-.06,.07,.03],k:{z:.11,r:.55,y:.015,imp:9,cam:.03,sp:1},LR:[-.03,-.07,.005],PD:[-.07,-.56,.17],PG:d=>[0,-.03-.969*d,.03+.247*d],hd:.13,drop:.6,RK:[-.002,.035,.075],
+ rest:[.12,-.125,-.36],ads:[0,-.0255,-.25],adsFov:60,tilt:[-.6,.38,-.06,.07,.03],k:{z:.11,r:.55,y:.015,imp:9,cam:.03,sp:1},LR:[-.03,-.07,.005],PD:[-.07,-.56,.17],PG:d=>[0,-.03-.969*d,.03+.247*d],hd:.13,drop:.6,RK:[-.002,.035,.075],
  cycT:.07,cyc:(so,pk,lk)=>slide.position.z=Math.max(so*.035,lk?.035:0,pk>0?.035+.012*pk:0),shellG:C(.0045,.0045,.02,8),shellM:M.brass,ammoP:25,ammoN:36,snd:()=>S.shot()}}
 // ---------- ASSAULT RIFLE (AR-15 style carbine, red dot) ----------
 {const root=new THREE.Group(),r=new THREE.Group();wRoot.add(root);root.add(r);
@@ -178,7 +178,7 @@ mk(C(.004,.004,.03,8).rotateX(Math.PI/2),M.brass,magG,0,.012,-.005);
 const muzzle=new THREE.Object3D();muzzle.position.set(0,.002,-.585);r.add(muzzle);const ejp=new THREE.Object3D();ejp.position.set(.02,.004,-.02);r.add(ejp);
 rHand(gripG,r,.012,-.058,-.016);const lh=lHandFore();r.add(lh);
 GUNS[2]={name:'RIFLE',root,lh,magG,muzzle,ejp,trigger,flash:mkFlash(r,0,.002,-.62),kind:'mag',mag:30,res0:120,rate:.092,auto:true,dmg:19,pel:1,spr:.005,rl:2.4,climb:.0035,drift:.004,
- rest:[.11,-.13,-.3],tilt:[-.5,.25,-.05,.06,.03],k:{z:.055,r:.18,y:.008,imp:6,cam:.014,sp:.5},LR:[0,-.042,-.24],PD:[-.08,-.62,.04],PG:d=>[0,-.07-.989*d,-.075-.149*d],hd:.18,drop:.7,RK:[-.01,.035,.085],
+ rest:[.11,-.13,-.3],ads:[0,-.058,-.19],adsFov:48,tilt:[-.5,.25,-.05,.06,.03],k:{z:.055,r:.18,y:.008,imp:6,cam:.014,sp:.5},LR:[0,-.042,-.24],PD:[-.08,-.62,.04],PG:d=>[0,-.07-.989*d,-.075-.149*d],hd:.18,drop:.7,RK:[-.01,.035,.085],
  cycT:.06,cyc:(so,pk,lk)=>{bolt.position.z=-.02+Math.max(so*.03,lk?.03:0);ch.position.z=.085+.06*pk},shellG:C(.004,.004,.03,8),shellM:M.brass,ammoP:35,ammoN:60,snd:()=>S.rifle()}}
 // ---------- PUMP SHOTGUN (12 gauge, walnut furniture) ----------
 {const root=new THREE.Group(),sg=new THREE.Group(),pump=new THREE.Group(),blu=SM(0x1d1f24,.6,.5,{roughnessMap:brushed});wRoot.add(root);root.add(sg);sg.add(pump);
@@ -194,7 +194,7 @@ const muzzle=new THREE.Object3D();muzzle.position.set(0,.01,-.65);sg.add(muzzle)
 rHand(gripG,sg,.012,-.038,.03);const lh=lHandFore();sg.add(lh);
 const shellH=new THREE.Group();shellH.position.set(0,.028,-.01);lh.add(shellH);mk(C(.0095,.0095,.05,12).rotateX(Math.PI/2),M.hull,shellH,0,0,0);mk(C(.0098,.0098,.012,12).rotateX(Math.PI/2),M.brass,shellH,0,0,.03);shellH.visible=false;
 GUNS[3]={name:'SHOTGUN',root,lh,pump,shellH,muzzle,ejp,trigger,flash:mkFlash(sg,0,.01,-.69),kind:'tube',mag:7,res0:28,rate:.2,auto:true,dmg:13,pel:9,spr:.085,fall:1,
- rest:[.1,-.105,-.3],tilt:[-.65,.22,-.04,.06,.02],k:{z:.14,r:.7,y:.02,imp:12,cam:.06,sp:3},LR:[0,-.05,-.3],PD:[-.08,-.45,.06],PORT:[0,-.06,-.04],PUSH:[0,-.046,-.085],
+ rest:[.1,-.105,-.3],ads:[0,-.025,-.27],adsFov:62,tilt:[-.65,.22,-.04,.06,.02],k:{z:.14,r:.7,y:.02,imp:12,cam:.06,sp:3},LR:[0,-.05,-.3],PD:[-.08,-.45,.06],PORT:[0,-.06,-.04],PUSH:[0,-.046,-.085],
  cycT:1,cyc:()=>{},shellG:C(.0095,.0095,.05,10),shellM:M.hull,ammoP:30,ammoN:14,snd:()=>S.shotgun()}}
 for(const k in GUNS){const g=GUNS[k];g.lh.position.set(...g.LR);g.root.visible=false}
 // ---------- SWORD (arming sword) ----------
@@ -250,7 +250,7 @@ const d=Math.hypot(e.p.x,e.p.z);if(d>ARENA-1){e.p.x*=(ARENA-1)/d;e.p.z*=(ARENA-1
 // state
 const zs=[],keys={};let state='menu',yaw=0,pitch=0,time=0,wave=0,toSpawn=0,spawnT=0,breakT=4,score=0,kills=0,shootT=0,spinT=0,spinCd=0,spinId=0,shake=0,vig=0,firing=false;
 let reloadT=0,reloadDur=1,reloadEmpty=false,autoRl=0,sgN=0,sgLoaded=0,sgExit=0,coins=0,weapon=0,pendW=-1,drawK=0,swingT=0,swingSide=1,swingHit=true,swordDmg=45,pumpT=0,pumpDelay=0,pumpEj=true,tiltK=0;
-let rec=0,recV=0,recYaw=0,slideT=0,camKick=0,spread=0,stepPh=0,lastStep=0,sprintK=0,airK=0,swayX=0,swayY=0,mdx=0,mdy=0,roll=0,hurtRoll=0,landT=0,landA=0,wasAir=false,hmT=0,flashT=0;
+let rmb=false,aimK=0,rec=0,recV=0,recYaw=0,slideT=0,camKick=0,spread=0,stepPh=0,lastStep=0,sprintK=0,airK=0,swayX=0,swayY=0,mdx=0,mdy=0,roll=0,hurtRoll=0,landT=0,landA=0,wasAir=false,hmT=0,flashT=0;
 const cs=[],coinG=new THREE.CylinderGeometry(.22,.22,.06,12).rotateX(Math.PI/2),coinM=new THREE.MeshBasicMaterial({color:0xffd23a});
 const curGun=()=>GUNS[weapon]||GUNS[0],price=[()=>curGun().ammoP,()=>40,()=>50+(swordDmg-45)*3];
 function dropCoins(z){for(let i=0;i<1+z.t*2;i++){const m=new THREE.Mesh(coinG,coinM);m.position.set(z.p.x,z.p.y+1,z.p.z);scene.add(m);cs.push({m,v:new V((R()-.5)*5,5+R()*3,(R()-.5)*5),val:3+wave,l:25})}}
@@ -281,7 +281,7 @@ if(d.y<0)ot=Math.min(ot,-o.y/d.y);if(best&&bt>ot)best=null;return{best,bt,head,o
 function ejectShell(g){g.ejp.getWorldPosition(tmp);const m=new THREE.Mesh(g.shellG,g.shellM);m.position.copy(tmp);vScene.add(m);
 shells.push({m,v:new V(1.3+R()*.5,1.1+R()*.5,.3+R()*.3),a:new V(R()*30,R()*30,R()*30),l:.8})}
 function shoot(g){shootT=g.rate;g.snd();const o=cam.position.clone(),base=new V();cam.getWorldDirection(base);
-const sp=g.spr+spread*.006+(Math.hypot(P.v.x,P.v.z)>1?.01:0)+(P.p.y>0?.03:0);g.muzzle.getWorldPosition(tmp);const mz=cam.localToWorld(tmp.clone()),hits=new Map();
+const sp=(g.spr+spread*.006+(Math.hypot(P.v.x,P.v.z)>1?.01:0)+(P.p.y>0?.03:0))*(1-aimK*(g.pel>1?.3:.65));g.muzzle.getWorldPosition(tmp);const mz=cam.localToWorld(tmp.clone()),hits=new Map();
 for(let k=0;k<g.pel;k++){const d=base.clone();d.x+=(R()-.5)*sp;d.y+=(R()-.5)*sp;d.z+=(R()-.5)*sp;d.normalize();const r=trace(o,d);
  if(r.best){const h=hits.get(r.best)||{dmg:0,head:false,d};h.dmg+=g.dmg*(r.head?2.5:1)*(g.fall?clamp(1.5-r.bt/10,.25,1):1);h.head=h.head||r.head;hits.set(r.best,h)}
  else if(r.ot<90)burst(r.end,g.pel>1?2:5,new V(-d.x,0,-d.z),3,DIRT,.5);
@@ -297,18 +297,18 @@ function reset(){zs.forEach(z=>scene.remove(z.o.g));zs.length=0;P.p.set(0,0,0);P
 for(const k in GUNS){const g=GUNS[k];g.a={mag:g.mag,res:g.res0};g.locked=false}pumpT=pumpDelay=0;
 rec=recV=camKick=spread=0;cs.forEach(c=>scene.remove(c.m));cs.length=0;yaw=0;pitch=0;nextWave()}
 // input
-window.onSessionExpire=()=>{firing=false;for(const c in keys)keys[c]=0;if(state==='play'){state='paused';$('msg').innerHTML='PAUSED';$('go').textContent='RESUME';$('ov').style.display='flex'}document.exitPointerLock&&document.exitPointerLock()};
+window.onSessionExpire=()=>{firing=false;rmb=false;for(const c in keys)keys[c]=0;if(state==='play'){state='paused';$('msg').innerHTML='PAUSED';$('go').textContent='RESUME';$('ov').style.display='flex'}document.exitPointerLock&&document.exitPointerLock()};
 const ORDER=[0,2,3,4,1],setW=w=>{if(state==='play'&&w!==(pendW>=0?pendW:weapon)){pendW=w;reloadT=0;swingT=0;autoRl=0;pumpT=pumpDelay=0}};
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space')e.preventDefault();if(e.code==='KeyQ')doSpin(new V(Math.sin(yaw),0,Math.cos(yaw)));
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space')e.preventDefault();if(e.code==='KeyE')doSpin(new V(Math.sin(yaw),0,Math.cos(yaw)));
 if(state==='play'){if(e.code==='KeyR')startReload();const n=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);if(n>=0)setW(n);
 if(e.code==='KeyB')buy(0);if(e.code==='KeyH')buy(1);if(e.code==='KeyU')buy(2)}});
 addEventListener('keyup',e=>keys[e.code]=0);
 addEventListener('wheel',e=>{if(state!=='play')return;const c=ORDER.indexOf(pendW>=0?pendW:weapon);setW(ORDER[(c+(e.deltaY>0?1:ORDER.length-1))%ORDER.length])});
-addEventListener('mousedown',e=>{if(state!=='play')return;if(e.button===0)firing=true;if(e.button===2)doSpin(new V(Math.sin(yaw),0,Math.cos(yaw)))});
-addEventListener('mouseup',e=>{if(e.button===0)firing=false});addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('mousemove',e=>{if(state==='play'&&document.pointerLockElement){yaw-=e.movementX*.0022;pitch=clamp(pitch-e.movementY*.0022,-1.45,1.45);mdx+=e.movementX;mdy+=e.movementY}});
+addEventListener('mousedown',e=>{if(state!=='play')return;if(e.button===0)firing=true;if(e.button===2)rmb=true});
+addEventListener('mouseup',e=>{if(e.button===0)firing=false;if(e.button===2)rmb=false});addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('mousemove',e=>{if(state==='play'&&document.pointerLockElement){const ms=.0022*cam.fov/75;yaw-=e.movementX*ms;pitch=clamp(pitch-e.movementY*ms,-1.45,1.45);mdx+=e.movementX;mdy+=e.movementY}});
 $('go').onclick=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(state!=='paused')reset();state='play';$('ov').style.display='none';renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock()};
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&state==='play'){state='paused';firing=false;$('msg').innerHTML='PAUSED';$('go').textContent='RESUME';$('ov').style.display='flex'}});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&state==='play'){state='paused';firing=false;rmb=false;$('msg').innerHTML='PAUSED';$('go').textContent='RESUME';$('ov').style.display='flex'}});
 
 // ================= VIEWMODEL ANIMATION =================
 function animMag(g){const t=reloadT>0?1-reloadT/reloadDur:-1,o={H:g.LR,magOff:0,magRot:0,pk:0,tilt:0,rx:0,rz:0,px:0};
@@ -332,7 +332,8 @@ function animGun(dt,g){const r=g.kind==='mag'?animMag(g):animTube(g),T=g.tilt;ti
 let px=g.rest[0]+T[2]*tiltK+r.px,py=g.rest[1]+T[3]*tiltK,pz=g.rest[2]+T[4]*tiltK,rx=T[1]*tiltK+r.rx,ry=0,rz=T[0]*tiltK+r.rz;
 if(sprintK>0){px-=.03*sprintK;py-=.05*sprintK;rx-=.45*sprintK;ry+=.6*sprintK;rz+=.25*sprintK}
 if(g.kind==='tube'&&pumpT>0){const u=1-pumpT/.45;rx+=Math.sin(u*Math.PI)*.05;pz+=Math.sin(u*Math.PI)*.01}
-g.root.position.set(px,py+rec*g.k.y,pz+rec*g.k.z);g.root.rotation.set(rx+rec*g.k.r,ry+recYaw*.15,rz+recYaw*.05);
+const A=sm(aimK),rk=1-.45*A;px=lerp(px,g.ads[0],A);py=lerp(py,g.ads[1],A);pz=lerp(pz,g.ads[2],A);rx*=1-A;ry*=1-A;rz*=1-A;
+g.root.position.set(px,py+rec*g.k.y*rk,pz+rec*g.k.z*rk);g.root.rotation.set(rx+rec*g.k.r*rk,ry+recYaw*.15*rk,rz+recYaw*.05*rk);
 g.lh.position.lerp(tmpV.set(...r.H),Math.min(1,30*dt));if(g.magG){g.magG.position.y=-r.magOff;g.magG.rotation.x=r.magRot}
 if(slideT>0)slideT-=dt;let so=0;if(slideT>0&&g.cycT<1){const u=1-slideT/g.cycT;so=u<.3?u/.3:1-(u-.3)/.7}g.cyc(so,r.pk,g.locked);
 g.trigger.rotation.x=.3+(slideT>g.cycT*.5?.35:0);flashT-=dt;g.flash.visible=flashT>0;vFlash.intensity*=Math.exp(-35*dt)}
@@ -348,7 +349,7 @@ trG.setDrawRange(0,Math.max(0,(th.length-1)*6));trG.attributes.position.needsUpd
 // update
 function update(dt){time+=dt;const f=new V(Math.sin(yaw),0,Math.cos(yaw)),rt=new V(-Math.cos(yaw),0,Math.sin(yaw));
 spinCd-=dt;P.inv-=dt;shootT-=dt;shake=Math.max(0,shake-dt*2);vig=Math.max(0,vig-dt*1.5);
-let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0),iz=(keys.KeyW?1:0)-(keys.KeyS?1:0),wx=f.x*iz+rt.x*ix,wz=f.z*iz+rt.z*ix;const l=Math.hypot(wx,wz),run=keys.ShiftLeft&&iz>0,spd=(run?10:7)*(spinT>0?.6:1)*(weapon===4?1.1:1);
+let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0),iz=(keys.KeyW?1:0)-(keys.KeyS?1:0),wx=f.x*iz+rt.x*ix,wz=f.z*iz+rt.z*ix;const l=Math.hypot(wx,wz),run=keys.ShiftLeft&&iz>0,spd=(run&&aimK<.2?10:7)*(spinT>0?.6:1)*(weapon===4?1.1:1)*(1-.4*aimK);
 if(l>0){wx=wx/l*spd;wz=wz/l*spd}if(keys.Space&&P.p.y<=.001)P.v.y=9.5;
 const vy0=P.v.y;move(P,dt,wx,wz,spinT<SPIN*.7,.45);const air=P.p.y>.001;
 if(wasAir&&!air){landA=clamp(-vy0/14);landT=.35;S.step()}wasAir=air;
@@ -367,7 +368,8 @@ if(pumpDelay>0&&(pumpDelay-=dt)<=0){pumpT=.45;pumpEj=true;S.pump()}
 if(pumpT>0){const u0=1-pumpT/.45;pumpT-=dt;const u1=1-Math.max(0,pumpT)/.45;if(u0<.35&&u1>=.35){if(pumpEj)ejectShell(GUNS[3]);S.pump()}}
 if(swingT>0&&m){swingT-=dt;if(!swingHit&&(m.dur-swingT)/m.dur>=.3){swingHit=true;meleeHit(f,m)}}
 const hsp=Math.hypot(P.v.x,P.v.z);
-sprintK+=((run&&hsp>5&&!firing&&reloadT<=0&&swingT<=0&&!air?1:0)-sprintK)*Math.min(1,10*dt);
+aimK+=((rmb&&g&&reloadT<=0&&drawK<=0&&pendW<0&&spinT<=0?1:0)-aimK)*Math.min(1,(rmb?9:12)*dt);
+sprintK+=((run&&hsp>5&&!firing&&!rmb&&reloadT<=0&&swingT<=0&&!air?1:0)-sprintK)*Math.min(1,10*dt);
 if(firing&&spinT<=0&&drawK<=0&&pendW<0&&sprintK<.35){
  if(m){if(swingT<=m.dur*.16){swingT=m.dur;swingSide^=1;swingHit=false;m.snd()}}
  else if(g){const a=g.a;
@@ -418,8 +420,8 @@ swayX+=(clamp(-mdx*.0012,-.07,.07)-swayX)*Math.min(1,8*dt);swayY+=(clamp(-mdy*.0
 recV+=(-280*rec-24*recV)*dt;rec+=recV*dt;recYaw*=Math.exp(-12*dt);camKick*=Math.exp(-9*dt);spread*=Math.exp(-6*dt);
 airK+=((air?1:0)-airK)*Math.min(1,8*dt);landT=Math.max(0,landT-dt);const land=landT>0?Math.sin(Math.PI*(1-landT/.35))*landA:0;
 const br=Math.sin(time*1.8),bxs=Math.sin(stepPh)*bob,bys=-Math.abs(Math.cos(stepPh))*bob,bm=1+sprintK*1.2;
-VM.position.set(bxs*.012*bm+swayX*.25-spinK*.12,bys*.012*bm+br*.0025-land*.035-clamp(P.v.y*.002,-.03,.03)*airK,0);
-VM.rotation.set(swayY*.8+br*.004+land*.06,swayX*.8+bxs*.012,bxs*.02*bm+spinK*.5);
+const ak=1-.8*aimK;VM.position.set((bxs*.012*bm+swayX*.25)*ak-spinK*.12,(bys*.012*bm+br*.0025)*ak-land*.035-clamp(P.v.y*.002,-.03,.03)*airK,0);
+VM.rotation.set((swayY*.8+br*.004)*ak+land*.06,(swayX*.8+bxs*.012)*ak,bxs*.02*bm*ak+spinK*.5);
 wRoot.position.set(0,-drawK*.35,0);wRoot.rotation.set(-drawK*.8,0,0);
 for(const k in GUNS)GUNS[k].root.visible=+k===weapon;for(const k in MEL)MEL[k].root.visible=+k===weapon;
 if(g)animGun(dt,g);else animMelee(m,spinK);
@@ -428,7 +430,7 @@ animTrail();
 roll+=(-ix*.022-roll)*Math.min(1,6*dt);hurtRoll*=Math.exp(-6*dt);
 cam.position.set(P.p.x+rt.x*Math.cos(stepPh)*.025*bob,P.p.y+EYE+Math.sin(stepPh*2)*.035*bob-land*.2,P.p.z+rt.z*Math.cos(stepPh)*.025*bob);
 cam.rotation.set(pitch+camKick+(R()-.5)*shake*.05,yaw+Math.PI+(R()-.5)*shake*.05,roll+hurtRoll+Math.sin(stepPh)*.004*bob+spinK*.08);
-const fv=75+spinK*14+sprintK*6;if(Math.abs(cam.fov-fv)>.01){cam.fov+=(fv-cam.fov)*Math.min(1,10*dt);cam.updateProjectionMatrix()}
+const fv=75+spinK*14+sprintK*6-(g?sm(aimK)*(75-g.adsFov):0);{const vf=55-sm(aimK)*8;if(Math.abs(vCam.fov-vf)>.01){vCam.fov=vf;vCam.updateProjectionMatrix()}}if(Math.abs(cam.fov-fv)>.01){cam.fov+=(fv-cam.fov)*Math.min(1,10*dt);cam.updateProjectionMatrix()}
 moon.position.set(P.p.x+20,40,P.p.z+10);moon.target.position.copy(P.p);
 // HUD
 $('hpi').style.width=Math.max(0,P.hp)+'%';$('spi').style.width=Math.min(100,(1-spinCd/3)*100)+'%';$('vig').style.opacity=vig;
@@ -436,7 +438,7 @@ $('wave').innerHTML='WAVE '+wave+'<br><small>Zombies left: '+(alive+toSpawn)+'</
 const gs=g?g.name+' <small>'+(reloadT>0?'reloading...':g.a.mag+g.a.res===0?'no ammo':'')+'</small><br>'+g.a.mag+' <small>/ '+g.a.res+'</small>':MEL[weapon].name+' <small>no reload</small>';
 $('ammo').innerHTML=gs+'<br><small style="color:#fd3">&#9679; '+coins+' coins</small>';
 $('shop').innerHTML='1 Pistol &nbsp;2 Sword &nbsp;3 Rifle &nbsp;4 Shotgun &nbsp;5 Knife<br>R Reload &nbsp;Wheel switch<br>B +'+curGun().ammoN+' '+curGun().name.toLowerCase()+' ammo ('+price[0]()+' coins)<br>H +35 HP ('+price[1]()+')<br>U Melee +15 dmg ('+price[2]()+')';
-const xh=$('xh');xh.style.setProperty('--g',(m?4:5+(g.pel>1?12:0)+spread*4+hsp*.7+airK*10)+'px');xh.style.opacity=sprintK>.5||drawK>.5?0:m?.5:.9;
+const xh=$('xh');xh.style.setProperty('--g',(m?4:5+(g.pel>1?12:0)+spread*4+hsp*.7+airK*10)+'px');xh.style.opacity=sprintK>.5||drawK>.5||aimK>.3?0:m?.5:.9;
 hmT-=dt;$('hm').style.opacity=Math.max(0,hmT/.25);
 if(P.hp<=0&&P.alive)die()}
 let last=performance.now();
