@@ -21,22 +21,40 @@ canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}#hud div{po
 #hm{left:50%;top:50%;width:24px;height:24px;margin:-12px;opacity:0}
 #hm:before,#hm:after{content:'';position:absolute;left:11px;top:0;width:2px;height:24px;background:linear-gradient(#fff 0 35%,transparent 35% 65%,#fff 65%);transform:rotate(45deg)}#hm:after{transform:rotate(-45deg)}
 #hm.k:before,#hm.k:after{background:linear-gradient(#f33 0 35%,transparent 35% 65%,#f33 65%)}
+#sess{left:16px;top:38px;font:700 13px system-ui;text-shadow:0 0 6px #000}
+#lock{position:fixed;inset:0;z-index:50;background:#05070a;display:none;align-items:center;justify-content:center}
+#lock .box{display:flex;flex-direction:column;align-items:center;gap:12px;padding:32px 40px;background:#10141c;border:1px solid #fff2;border-radius:10px}
+#lock h2{margin:0;font:900 36px system-ui;color:#c33;letter-spacing:.08em}#lock p{margin:0}#lockmsg{color:#f66;min-height:1.2em}
+#lock input{font:700 24px system-ui;width:200px;padding:10px;text-align:center;letter-spacing:.3em;background:#05070a;color:#eee;border:1px solid #fff4;border-radius:6px}
+#lock button{font:700 16px system-ui;padding:10px 32px;background:#c33;color:#fff;border:0;border-radius:6px;cursor:pointer}
+.shake{animation:sh .35s}@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 #banner{left:50%;top:30%;transform:translateX(-50%);font:900 56px system-ui;opacity:0;text-shadow:0 0 20px #f00;white-space:nowrap}
 @keyframes bn{0%{opacity:0;transform:translateX(-50%) scale(1.4)}15%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
 #vig{inset:0;box-shadow:inset 0 0 160px 40px #c00;opacity:0}
 #ov{position:fixed;inset:0;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;line-height:1.6}
 #ov h1{font:900 64px system-ui;margin:0;color:#c33;letter-spacing:.08em}#ov button{font:700 18px system-ui;padding:12px 36px;background:#c33;color:#fff;border:0;cursor:pointer}
 </style></head><body>
-<div id="hud"><div id="hp"><i id="hpi"></i></div><div id="wave"></div><div id="score"></div><div id="spin"><i id="spi"></i><b>SPIN MOVE [Q / RIGHT CLICK]</b></div><div id="ammo"></div><div id="shop"></div><div id="xh"><i></i><i></i><i></i><i></i><i></i></div><div id="hm"></div><div id="banner"></div><div id="vig"></div></div>
+<div id="hud"><div id="hp"><i id="hpi"></i></div><div id="sess"></div><div id="wave"></div><div id="score"></div><div id="spin"><i id="spi"></i><b>SPIN MOVE [Q / RIGHT CLICK]</b></div><div id="ammo"></div><div id="shop"></div><div id="xh"><i></i><i></i><i></i><i></i><i></i></div><div id="hm"></div><div id="banner"></div><div id="vig"></div></div>
+<div id="lock"><div class="box"><h2>DEAD WAVE</h2><p>Enter access code</p><input id="code" type="password" inputmode="numeric" autocomplete="off" spellcheck="false"><button id="unlock">UNLOCK</button><p id="lockmsg"></p></div></div>
 <div id="ov"><h1>DEAD WAVE</h1><p id="msg">First-person zombie survival. Zombies get faster, tougher and nastier every round.<br><b>WASD</b> move &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump &nbsp; <b>Mouse</b> look &nbsp; <b>Left click</b> shoot / slash<br><b>Q / Right click</b>: SPIN MOVE - dash and launch every zombie around you<br><b>1</b> pistol &nbsp; <b>2</b> sword &nbsp; <b>3</b> assault rifle (full auto) &nbsp; <b>4</b> pump shotgun &nbsp; <b>5</b> combat knife &nbsp; (or mouse wheel)<br><b>R</b> reload<br>Zombies drop coins: <b>B</b> ammo for current gun &nbsp; <b>H</b> health &nbsp; <b>U</b> melee upgrade</p><button id="go">PLAY</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-let leetcode = "3130"; // Store as a string to match prompt() output
-let inputCode = prompt("Code to access?");
+// ===== ACCESS LOCK: the code itself is not stored here, only a scrambled fingerprint of it =====
+const LK={salt:'dw-7f3k|',fp:2302616733372398,session:15*60*1000};
+const cyrb53=(str,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
+let unlockedUntil=0,started=false,lockWait=0;
+const lockEl=document.getElementById('lock'),codeEl=document.getElementById('code'),lockMsg=document.getElementById('lockmsg'),sessEl=document.getElementById('sess');
+function showLock(msg){lockEl.style.display='flex';lockMsg.textContent=msg||'';codeEl.value='';setTimeout(()=>codeEl.focus(),50)}
+function tryUnlock(){if(Date.now()<lockWait)return;const v=codeEl.value.trim();codeEl.value='';
+ if(cyrb53(LK.salt+v)===LK.fp){unlockedUntil=Date.now()+LK.session;lockEl.style.display='none';document.body.classList.add('ok');if(!started){started=true;startGame()}}
+ else{lockWait=Date.now()+1000;lockMsg.textContent='Wrong code';lockEl.querySelector('.box').classList.remove('shake');void lockEl.offsetWidth;lockEl.querySelector('.box').classList.add('shake');codeEl.disabled=true;setTimeout(()=>{codeEl.disabled=false;codeEl.focus()},1000)}}
+document.getElementById('unlock').onclick=tryUnlock;codeEl.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')tryUnlock()});codeEl.addEventListener('keyup',e=>e.stopPropagation());
+setInterval(()=>{if(!started||lockEl.style.display==='flex')return;const left=unlockedUntil-Date.now();
+ if(left<=0){window.onSessionExpire&&window.onSessionExpire();showLock('Time is up - enter the code to keep playing')}
+ else{const m=Math.floor(left/60000),sec=Math.floor(left/1000)%60;sessEl.textContent='Time left '+m+':'+String(sec).padStart(2,'0');sessEl.style.color=left<60000?'#f55':''}},250);
+showLock();
 
-if (inputCode === leetcode) {
-document.body.classList.add('ok');
-  // Code to run if access is granted
+function startGame(){
 
 const $=id=>document.getElementById(id),R=Math.random,TAU=Math.PI*2,V=THREE.Vector3,G=26,ARENA=48,SPIN=.6,EYE=1.62,RL=2,SW=.5;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sm=t=>t*t*(3-2*t),seg=(t,a,b)=>sm(clamp((t-a)/(b-a))),lerp=(a,b,t)=>a+(b-a)*t,lv=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
@@ -279,6 +297,7 @@ function reset(){zs.forEach(z=>scene.remove(z.o.g));zs.length=0;P.p.set(0,0,0);P
 for(const k in GUNS){const g=GUNS[k];g.a={mag:g.mag,res:g.res0};g.locked=false}pumpT=pumpDelay=0;
 rec=recV=camKick=spread=0;cs.forEach(c=>scene.remove(c.m));cs.length=0;yaw=0;pitch=0;nextWave()}
 // input
+window.onSessionExpire=()=>{firing=false;for(const c in keys)keys[c]=0;if(state==='play'){state='paused';$('msg').innerHTML='PAUSED';$('go').textContent='RESUME';$('ov').style.display='flex'}document.exitPointerLock&&document.exitPointerLock()};
 const ORDER=[0,2,3,4,1],setW=w=>{if(state==='play'&&w!==(pendW>=0?pendW:weapon)){pendW=w;reloadT=0;swingT=0;autoRl=0;pumpT=pumpDelay=0}};
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space')e.preventDefault();if(e.code==='KeyQ')doSpin(new V(Math.sin(yaw),0,Math.cos(yaw)));
 if(state==='play'){if(e.code==='KeyR')startReload();const n=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);if(n>=0)setW(n);
